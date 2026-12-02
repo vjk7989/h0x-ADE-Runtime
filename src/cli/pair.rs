@@ -268,20 +268,26 @@ fn panel_mode(info: &Value) -> Mode {
     if info["tunnel"].is_string() {
         return Mode::Tunnel;
     }
-    let url = info["url"].as_str().unwrap_or("");
-    let pair = info["pair"].as_str().unwrap_or("");
-    let host = url
-        .split_once("://")
-        .map_or(url, |(_, rest)| rest)
-        .split(['/', ':'])
-        .next()
-        .unwrap_or("");
-    let cgnat = host
+    let host_of = |key: &str| {
+        let url = info[key].as_str().unwrap_or("");
+        url.split_once("://")
+            .map_or(url, |(_, rest)| rest)
+            .split(['/', ':'])
+            .next()
+            .unwrap_or("")
+            .to_ascii_lowercase()
+    };
+    let (url_host, pair_host) = (host_of("url"), host_of("pair"));
+    let on = |suffix: &str| url_host.ends_with(suffix) || pair_host.ends_with(suffix);
+    if on(".trycloudflare.com") {
+        return Mode::Tunnel;
+    }
+    let cgnat = url_host
         .strip_prefix("100.")
         .and_then(|rest| rest.split('.').next())
         .and_then(|n| n.parse::<u8>().ok())
         .is_some_and(|n| (64..128).contains(&n));
-    if cgnat || host.ends_with(".ts.net") || pair.contains(".ts.net") {
+    if cgnat || on(".ts.net") {
         Mode::Tailscale
     } else {
         Mode::Lan
