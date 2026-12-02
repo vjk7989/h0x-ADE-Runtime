@@ -34,6 +34,7 @@ pub(super) fn command() -> Command {
         .subcommand(status_command())
         .subcommand(config_command())
         .subcommand(machine::command())
+        .subcommand(pair_command())
         .subcommand(server_command())
         .subcommand(api_command())
         .subcommand(workspace_command())
@@ -136,6 +137,14 @@ fn status_command() -> Command {
                 .about("Show local client status")
                 .arg(json_flag()),
         )
+}
+
+fn pair_command() -> Command {
+    Command::new("pair")
+        .about("Show a link and QR code that adds this machine to the HyperOx phone app")
+        .arg(flag("lan").help("Phone on the same Wi-Fi"))
+        .arg(flag("tailscale").help("Phone on your Tailscale network"))
+        .arg(flag("tunnel").help("Phone anywhere, through a Cloudflare tunnel"))
 }
 
 fn config_command() -> Command {
