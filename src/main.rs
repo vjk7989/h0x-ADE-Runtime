@@ -641,6 +641,7 @@ fn main() -> io::Result<()> {
         println!("       h0x completion zsh");
         println!("       h0x update [--handoff | --verify <file>]");
         println!("       h0x machine <subcommand> ...");
+        println!("       h0x pair [--lan | --tailscale | --tunnel]");
         println!("       h0x server stop");
         println!("       h0x server reload-config");
         println!("       h0x api <subcommand> ...");
@@ -677,6 +678,10 @@ fn main() -> io::Result<()> {
                 "Back up config.toml and remove custom keybindings",
             ),
             ("h0x machine <subcommand>", "Manage saved SSH machines"),
+            (
+                "h0x pair [--lan|--tailscale|--tunnel]",
+                "Show a QR code that adds this machine to the phone app",
+            ),
             (
                 "h0x api <subcommand>",
                 "Inspect socket API metadata and live runtime state",

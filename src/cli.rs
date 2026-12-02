@@ -25,6 +25,7 @@ mod completion;
 mod integration;
 mod machine;
 pub(crate) mod notification;
+mod pair;
 pub(crate) mod pane;
 pub(crate) mod plugin;
 pub(crate) mod projection;
@@ -123,6 +124,7 @@ pub fn maybe_run(args: &[String]) -> std::io::Result<CommandOutcome> {
         "completion" | "completions" => completion::run_completion_command(&args[2..])?,
         "config" => run_config_command(&args[2..])?,
         "machine" => machine::run_machine_command(&args[2..])?,
+        "pair" | "--pair" => pair::run_pair_command(&args[2..])?,
         "workspace" => workspace::run_workspace_command(&args[2..])?,
         "worktree" => worktree::run_worktree_command(&args[2..])?,
         "tab" => tab::run_tab_command(&args[2..])?,
