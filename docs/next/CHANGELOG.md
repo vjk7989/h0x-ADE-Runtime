@@ -12,7 +12,7 @@ Pair your phone from the terminal, plus safety fixes.
 ### Fixed
 - A forged length on the wire can no longer abort the process; message sizes are bounded.
 - Remote graphics frames can no longer carry clipboard or title sequences past the clipboard setting.
-- Network paths written as `\?\`\?GLOBALROOT\Device\Mup` are treated as network paths.
+- Network paths written as `\\?\GLOBALROOT\Device\Mup` are treated as network paths.
 - The resume line is safe under cmd.exe.
 - Finished child processes are reaped reliably, and the terminal theme is applied correctly.
 
