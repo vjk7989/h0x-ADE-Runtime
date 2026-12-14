@@ -875,17 +875,103 @@ fn install_windows_update_with_installer(
 
 #[cfg(windows)]
 fn windows_installed_h0x_exe_path() -> Result<PathBuf, String> {
-    if let Some(install_dir) = env::var_os("H0X_INSTALL_DIR").filter(|value| !value.is_empty()) {
-        return Ok(PathBuf::from(install_dir).join("h0x.exe"));
-    }
+    let current_exe = env::current_exe()
+        .ok()
+        .and_then(|exe| fs::canonicalize(exe).ok())
+        .map(|exe| strip_verbatim_prefix(&exe));
+    resolve_windows_installed_h0x_exe(
+        env::var_os("H0X_INSTALL_DIR"),
+        current_exe,
+        env::var_os("LOCALAPPDATA"),
+        env::var_os("H0X_HOME"),
+        env::var_os("USERPROFILE"),
+    )
+}
 
-    let local_app_data = env::var_os("LOCALAPPDATA")
-        .ok_or("LOCALAPPDATA is not set; cannot locate HyperOx install")?;
-    Ok(PathBuf::from(local_app_data)
-        .join("Programs")
-        .join("HyperOx")
-        .join("bin")
-        .join("h0x.exe"))
+#[cfg(windows)]
+fn non_blank(value: Option<std::ffi::OsString>) -> Option<std::ffi::OsString> {
+    value.filter(|value| !value.to_string_lossy().trim().is_empty())
+}
+
+/// Lower-cased, `\`-separated, no trailing separator: enough to compare the
+/// Windows paths the installer produces.
+#[cfg(windows)]
+fn comparable_path(path: &Path) -> String {
+    path.to_string_lossy()
+        .to_lowercase()
+        .replace('/', "\\")
+        .trim_end_matches('\\')
+        .to_string()
+}
+
+/// The h0x.exe that `install.ps1` replaces, or an error when the running h0x
+/// was not put there by that installer (the installer would install a second
+/// copy elsewhere and leave the running one untouched).
+///
+/// Managed installs: `H0X_INSTALL_DIR` is set; the running exe lives in the
+/// installer's package store (`<H0X_HOME or ~\.h0x>\packages\standalone`, the
+/// default bin folder is a junction into it); or it is the default visible exe.
+#[cfg(windows)]
+fn resolve_windows_installed_h0x_exe(
+    install_dir: Option<std::ffi::OsString>,
+    current_exe: Option<PathBuf>,
+    local_app_data: Option<std::ffi::OsString>,
+    h0x_home: Option<std::ffi::OsString>,
+    user_profile: Option<std::ffi::OsString>,
+) -> Result<PathBuf, String> {
+    if let Some(install_dir) = non_blank(install_dir) {
+        return Ok(PathBuf::from(install_dir.to_string_lossy().trim()).join("h0x.exe"));
+    }
+    let default_exe = non_blank(local_app_data).map(|local_app_data| {
+        PathBuf::from(local_app_data)
+            .join("Programs")
+            .join("HyperOx")
+            .join("bin")
+            .join("h0x.exe")
+    });
+    let default_exe = || {
+        default_exe
+            .clone()
+            .ok_or("LOCALAPPDATA is not set; cannot locate HyperOx install".to_string())
+    };
+    let Some(exe) = current_exe else {
+        return default_exe();
+    };
+
+    let store = non_blank(h0x_home)
+        .map(PathBuf::from)
+        .or_else(|| non_blank(user_profile).map(|profile| PathBuf::from(profile).join(".h0x")))
+        .map(|home| home.join("packages").join("standalone"));
+    let exe_key = comparable_path(&exe);
+    let in_store =
+        store.is_some_and(|store| exe_key.starts_with(&format!("{}\\", comparable_path(&store))));
+    let is_default =
+        default_exe().is_ok_and(|default_exe| comparable_path(&default_exe) == exe_key);
+    if in_store || is_default {
+        return default_exe();
+    }
+    Err(format!(
+        "h0x in {} is not managed by the h0x installer; update it with what installed it",
+        exe.parent().unwrap_or(&exe).display()
+    ))
+}
+
+/// `fs::canonicalize` returns `\\?\C:\...` or `\\?\UNC\server\share\...`; turn
+/// those into the plain forms. Other verbatim paths (`\\?\Volume{..}`) stay.
+#[cfg(windows)]
+fn strip_verbatim_prefix(path: &Path) -> PathBuf {
+    let Some(text) = path.to_str() else {
+        return path.to_path_buf();
+    };
+    if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+        return PathBuf::from(format!(r"\\{rest}"));
+    }
+    match text.strip_prefix(r"\\?\") {
+        Some(rest) if matches!(rest.as_bytes(), [d, b':', b'\\', ..] if d.is_ascii_alphabetic()) => {
+            PathBuf::from(rest)
+        }
+        _ => path.to_path_buf(),
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -2121,6 +2207,11 @@ fn run_update(options: SelfUpdateOptions, report: &mut UpdateReport) -> Result<(
         return Err("run `h0x update` outside h0x after detaching from the session".into());
     }
 
+    // Refuse before downloading or saving anything when this h0x is not the
+    // installer's.
+    #[cfg(windows)]
+    let updated_exe = windows_installed_h0x_exe_path()?;
+
     eprintln!("checking for updates...");
 
     let release = match check_latest()? {
@@ -2148,7 +2239,6 @@ fn run_update(options: SelfUpdateOptions, report: &mut UpdateReport) -> Result<(
         eprintln!("downloading {}...", release.label());
         let downloaded_update = download_windows_update(&release)?;
         eprintln!("downloaded {}", release.label());
-        let updated_exe = windows_installed_h0x_exe_path()?;
         let previous = keep_previous_exe(&updated_exe)?;
         let installed =
             install_windows_update_with_installer(&release, &downloaded_update, options.json);
@@ -4596,5 +4686,239 @@ mod rollback_tests {
         assert_eq!(fs::read(&exe).unwrap(), b"downloaded");
         assert!(!tmp.exists());
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(windows)]
+    mod windows_update_path {
+        use super::super::{
+            install_windows_update_with_installer, keep_previous_exe, previous_exe_path,
+            resolve_windows_installed_h0x_exe, strip_verbatim_prefix, DownloadedWindowsUpdate,
+            ReleaseInfo, Version,
+        };
+        use super::scratch_dir;
+        use std::ffi::OsString;
+        use std::fs;
+        use std::path::{Path, PathBuf};
+
+        const LOCAL: &str = r"C:\Users\u\AppData\Local";
+        const DEFAULT_EXE: &str = r"C:\Users\u\AppData\Local\Programs\HyperOx\bin\h0x.exe";
+        const PROFILE: &str = r"C:\Users\u";
+        const RELEASE_EXE: &str = r"C:\Users\u\.h0x\packages\standalone\releases\0.9.5\h0x.exe";
+        const OTHER_EXE: &str = r"G:\HyperOx\runtime\h0x.exe";
+
+        fn resolve_with(
+            install_dir: Option<&str>,
+            current_exe: Option<&str>,
+            local_app_data: Option<&str>,
+            h0x_home: Option<&str>,
+        ) -> Result<PathBuf, String> {
+            resolve_windows_installed_h0x_exe(
+                install_dir.map(OsString::from),
+                current_exe.map(PathBuf::from),
+                local_app_data.map(OsString::from),
+                h0x_home.map(OsString::from),
+                Some(OsString::from(PROFILE)),
+            )
+        }
+
+        fn resolve(
+            install_dir: Option<&str>,
+            current_exe: Option<&str>,
+        ) -> Result<PathBuf, String> {
+            resolve_with(install_dir, current_exe, Some(LOCAL), None)
+        }
+
+        #[test]
+        fn install_dir_env_wins_and_is_trimmed() {
+            for (value, want) in [
+                (r"D:\Custom", r"D:\Custom\h0x.exe"),
+                (r"  D:\Custom Dir\ ", r"D:\Custom Dir\h0x.exe"),
+                ("D:/Custom/bin", r"D:\Custom\bin\h0x.exe"),
+            ] {
+                let exe = resolve(Some(value), Some(OTHER_EXE)).unwrap();
+                assert_eq!(exe, PathBuf::from(want), "{value:?}");
+            }
+        }
+
+        #[test]
+        fn blank_install_dir_is_unset() {
+            for blank in ["", "   ", "\t", " \t "] {
+                let err = resolve(Some(blank), Some(OTHER_EXE)).unwrap_err();
+                assert!(err.contains("not managed by the h0x installer"), "{err}");
+                let exe = resolve(Some(blank), Some(RELEASE_EXE)).unwrap();
+                assert_eq!(exe, PathBuf::from(DEFAULT_EXE), "{blank:?}");
+            }
+        }
+
+        #[test]
+        fn exe_in_the_package_store_updates_the_default_visible_exe() {
+            // The default bin folder is a junction into releases\<ver>; the
+            // installer replaces the junction, so h0x.exe is kept at the
+            // visible path, never the release folder.
+            let exe = resolve(None, Some(RELEASE_EXE)).unwrap();
+            assert_eq!(exe, PathBuf::from(DEFAULT_EXE));
+            let current = r"c:\users\U\.H0X\Packages\Standalone\current\h0x.exe";
+            assert_eq!(
+                resolve(None, Some(current)).unwrap(),
+                PathBuf::from(DEFAULT_EXE)
+            );
+        }
+
+        #[test]
+        fn h0x_home_moves_the_package_store() {
+            let home_exe = r"G:\h0x-home\packages\standalone\releases\1\h0x.exe";
+            let exe =
+                resolve_with(None, Some(home_exe), Some(LOCAL), Some(r"G:\h0x-home")).unwrap();
+            assert_eq!(exe, PathBuf::from(DEFAULT_EXE));
+            // With H0X_HOME set, the profile store is not the installer's.
+            assert!(
+                resolve_with(None, Some(RELEASE_EXE), Some(LOCAL), Some(r"G:\h0x-home")).is_err()
+            );
+        }
+
+        #[test]
+        fn running_the_default_visible_exe_is_managed() {
+            let exe = resolve(
+                None,
+                Some(r"c:\USERS\u\appdata\local\programs\hyperox\bin\H0X.EXE"),
+            )
+            .unwrap();
+            assert_eq!(exe, PathBuf::from(DEFAULT_EXE));
+        }
+
+        #[test]
+        fn exe_placed_elsewhere_is_not_managed() {
+            for path in [
+                OTHER_EXE,
+                "D:\\Program Files\\Hyper \u{d6}x \u{4e2d}\\h0x.exe",
+                r"C:\Users\u\.h0x\packages\standalone-evil\h0x.exe",
+            ] {
+                let err = resolve(None, Some(path)).unwrap_err();
+                let folder = Path::new(path).parent().unwrap().display().to_string();
+                assert!(
+                    err.starts_with(&format!("h0x in {folder} is not managed")),
+                    "{path}: {err}"
+                );
+            }
+        }
+
+        #[test]
+        fn unknown_running_exe_falls_back_to_the_default() {
+            assert_eq!(resolve(None, None).unwrap(), PathBuf::from(DEFAULT_EXE));
+        }
+
+        #[test]
+        fn missing_or_blank_localappdata_is_an_error_when_the_default_is_needed() {
+            for local in [None, Some(""), Some("  ")] {
+                let err = resolve_with(None, None, local, None).unwrap_err();
+                assert!(err.contains("LOCALAPPDATA"), "{err}");
+                let err = resolve_with(None, Some(RELEASE_EXE), local, None).unwrap_err();
+                assert!(err.contains("LOCALAPPDATA"), "{err}");
+            }
+        }
+
+        #[test]
+        fn previous_exe_is_beside_the_resolved_exe() {
+            let exe = resolve(Some(r"D:\Custom Dir\"), None).unwrap();
+            assert_eq!(
+                previous_exe_path(&exe),
+                PathBuf::from(r"D:\Custom Dir\h0x.previous.exe")
+            );
+            let exe = resolve(None, Some(RELEASE_EXE)).unwrap();
+            assert_eq!(
+                previous_exe_path(&exe),
+                PathBuf::from(r"C:\Users\u\AppData\Local\Programs\HyperOx\bin\h0x.previous.exe")
+            );
+        }
+
+        #[test]
+        fn install_dir_pointing_at_a_file_fails_to_keep_the_previous_exe() {
+            let dir = scratch_dir("install dir is a file");
+            let file = dir.join("h0x.exe");
+            fs::write(&file, b"not a folder").unwrap();
+            let exe = resolve(file.to_str(), None).unwrap();
+            let err = keep_previous_exe(&exe).unwrap_err();
+            assert!(
+                err.starts_with("failed to keep the current binary"),
+                "{err}"
+            );
+            let _ = fs::remove_dir_all(&dir);
+        }
+
+        #[test]
+        fn verbatim_prefixes() {
+            for (raw, want) in [
+                (
+                    r"\\?\G:\HyperOx\runtime\h0x.exe",
+                    r"G:\HyperOx\runtime\h0x.exe",
+                ),
+                (r"\\?\C:\h0x.exe", r"C:\h0x.exe"),
+                (
+                    r"\\?\UNC\server\share\Hyper Ox\h0x.exe",
+                    r"\\server\share\Hyper Ox\h0x.exe",
+                ),
+                (
+                    r"\\?\Volume{0b7a8f3c-1111}\HyperOx\h0x.exe",
+                    r"\\?\Volume{0b7a8f3c-1111}\HyperOx\h0x.exe",
+                ),
+                (r"\\?\C:", r"\\?\C:"),
+                (r"\\.\C:\h0x.exe", r"\\.\C:\h0x.exe"),
+                (r"\\server\share\h0x.exe", r"\\server\share\h0x.exe"),
+                (r"G:\h0x.exe", r"G:\h0x.exe"),
+            ] {
+                assert_eq!(
+                    strip_verbatim_prefix(Path::new(raw)),
+                    PathBuf::from(want),
+                    "{raw}"
+                );
+            }
+        }
+
+        #[test]
+        fn verbatim_prefix_is_stripped_from_long_non_ascii_paths() {
+            let long = format!(r"D:\J\u{{f6}}rg \u{{6f22}}\{}\h0x.exe", "b".repeat(300));
+            let stripped = strip_verbatim_prefix(&PathBuf::from(format!(r"\\?\{long}")));
+            assert_eq!(stripped, PathBuf::from(&long));
+        }
+
+        // --- installer invocation: no -InstallDir, as before ------------------
+
+        fn run_fake_installer(dir: &Path, script: &str) -> Result<(), String> {
+            let update = DownloadedWindowsUpdate {
+                package_path: dir.join("h0x package.zip"),
+                installer_path: dir.join("install.ps1"),
+            };
+            fs::write(&update.package_path, b"pkg").unwrap();
+            fs::write(&update.installer_path, script).unwrap();
+            let release = ReleaseInfo {
+                version: Version::parse("0.9.6").unwrap(),
+                identity: "0.9.6".to_string(),
+                download_url: "https://example.com/h0x".to_string(),
+                sha256: Some("ab".repeat(32)),
+                package_format: "zip".to_string(),
+                notes_body: String::new(),
+            };
+            install_windows_update_with_installer(&release, &update, false)
+        }
+
+        #[test]
+        fn installer_gets_only_the_package_arguments() {
+            // A stand-in without an -InstallDir parameter: PowerShell rejects
+            // the call if h0x passes one.
+            let dir = scratch_dir("installer argv");
+            let script = "param([string]$LocalPackagePath, [string]$LocalPackageFormat, \
+                [string]$LocalPackageIdentity, [string]$LocalPackageSha256)\r\n\
+                if ($LocalPackageIdentity -ne '0.9.6') { exit 3 }\r\n";
+            run_fake_installer(&dir, script).unwrap();
+            let _ = fs::remove_dir_all(&dir);
+        }
+
+        #[test]
+        fn failing_installer_is_an_error() {
+            let dir = scratch_dir("installer fails");
+            let err = run_fake_installer(&dir, "exit 7\r\n").unwrap_err();
+            assert!(err.starts_with("Windows installer failed"), "{err}");
+            let _ = fs::remove_dir_all(&dir);
+        }
     }
 }
