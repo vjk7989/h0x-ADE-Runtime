@@ -832,6 +832,7 @@ fn download_windows_update(release: &ReleaseInfo) -> Result<DownloadedWindowsUpd
 fn install_windows_update_with_installer(
     release: &ReleaseInfo,
     update: &DownloadedWindowsUpdate,
+    install_dir: &Path,
     json: bool,
 ) -> Result<(), String> {
     let expected_sha256 = release
@@ -842,6 +843,8 @@ fn install_windows_update_with_installer(
     command
         .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
         .arg(&update.installer_path)
+        .arg("-InstallDir")
+        .arg(install_dir)
         .arg("-LocalPackagePath")
         .arg(&update.package_path)
         .args([
@@ -875,17 +878,49 @@ fn install_windows_update_with_installer(
 
 #[cfg(windows)]
 fn windows_installed_h0x_exe_path() -> Result<PathBuf, String> {
-    if let Some(install_dir) = env::var_os("H0X_INSTALL_DIR").filter(|value| !value.is_empty()) {
+    let current_exe = env::current_exe()
+        .ok()
+        .and_then(|exe| fs::canonicalize(exe).ok())
+        .map(|exe| strip_verbatim_prefix(&exe));
+    resolve_windows_installed_h0x_exe(
+        env::var_os("H0X_INSTALL_DIR"),
+        current_exe,
+        env::var_os("LOCALAPPDATA"),
+    )
+}
+
+/// Where the running h0x lives: an explicit install dir wins, then the running
+/// binary itself, and the per-user default only as a last resort.
+#[cfg(windows)]
+fn resolve_windows_installed_h0x_exe(
+    install_dir: Option<std::ffi::OsString>,
+    current_exe: Option<PathBuf>,
+    local_app_data: Option<std::ffi::OsString>,
+) -> Result<PathBuf, String> {
+    if let Some(install_dir) = install_dir.filter(|value| !value.is_empty()) {
         return Ok(PathBuf::from(install_dir).join("h0x.exe"));
     }
+    if let Some(exe) = current_exe {
+        return Ok(exe);
+    }
 
-    let local_app_data = env::var_os("LOCALAPPDATA")
-        .ok_or("LOCALAPPDATA is not set; cannot locate HyperOx install")?;
+    let local_app_data =
+        local_app_data.ok_or("LOCALAPPDATA is not set; cannot locate HyperOx install")?;
     Ok(PathBuf::from(local_app_data)
         .join("Programs")
         .join("HyperOx")
         .join("bin")
         .join("h0x.exe"))
+}
+
+/// `fs::canonicalize` returns `\\?\C:\...`; drop the prefix for messages and
+/// for the installer argument.
+#[cfg(windows)]
+fn strip_verbatim_prefix(path: &Path) -> PathBuf {
+    match path.to_str().and_then(|s| s.strip_prefix(r"\\?\")) {
+        Some(rest) if !rest.starts_with("UNC\\") => PathBuf::from(rest),
+        _ => path.to_path_buf(),
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -2150,8 +2185,13 @@ fn run_update(options: SelfUpdateOptions, report: &mut UpdateReport) -> Result<(
         eprintln!("downloaded {}", release.label());
         let updated_exe = windows_installed_h0x_exe_path()?;
         let previous = keep_previous_exe(&updated_exe)?;
-        let installed =
-            install_windows_update_with_installer(&release, &downloaded_update, options.json);
+        let install_dir = updated_exe.parent().unwrap_or(Path::new("."));
+        let installed = install_windows_update_with_installer(
+            &release,
+            &downloaded_update,
+            install_dir,
+            options.json,
+        );
         if options.yes {
             if let Err(e) =
                 installed.and_then(|()| verify_installed_version(&updated_exe, release.label()))
@@ -4596,5 +4636,96 @@ mod rollback_tests {
         assert_eq!(fs::read(&exe).unwrap(), b"downloaded");
         assert!(!tmp.exists());
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(windows)]
+    mod windows_exe_path {
+        use super::super::{
+            previous_exe_path, resolve_windows_installed_h0x_exe, strip_verbatim_prefix,
+        };
+        use std::ffi::OsString;
+        use std::path::PathBuf;
+
+        fn resolve(
+            install_dir: Option<&str>,
+            current_exe: Option<&str>,
+            local_app_data: Option<&str>,
+        ) -> Result<PathBuf, String> {
+            resolve_windows_installed_h0x_exe(
+                install_dir.map(OsString::from),
+                current_exe.map(PathBuf::from),
+                local_app_data.map(OsString::from),
+            )
+        }
+
+        #[test]
+        fn install_dir_env_wins() {
+            let exe = resolve(
+                Some(r"D:\Custom"),
+                Some(r"G:\HyperOx\runtime\h0x.exe"),
+                Some(r"C:\Users\u\AppData\Local"),
+            )
+            .unwrap();
+            assert_eq!(exe, PathBuf::from(r"D:\Custom\h0x.exe"));
+        }
+
+        #[test]
+        fn empty_install_dir_is_ignored() {
+            let exe = resolve(Some(""), Some(r"G:\HyperOx\runtime\h0x.exe"), None).unwrap();
+            assert_eq!(exe, PathBuf::from(r"G:\HyperOx\runtime\h0x.exe"));
+        }
+
+        #[test]
+        fn running_exe_is_used_without_install_dir() {
+            let exe = resolve(
+                None,
+                Some(r"G:\HyperOx\runtime\h0x.exe"),
+                Some(r"C:\Users\u\AppData\Local"),
+            )
+            .unwrap();
+            assert_eq!(exe, PathBuf::from(r"G:\HyperOx\runtime\h0x.exe"));
+        }
+
+        #[test]
+        fn running_exe_with_spaces_and_non_ascii() {
+            let path = "D:\\Program Files\\Hyper \u{d6}x \u{4e2d}\\h0x.exe";
+            let exe = resolve(None, Some(path), None).unwrap();
+            assert_eq!(exe, PathBuf::from(path));
+        }
+
+        #[test]
+        fn missing_running_exe_falls_back_to_default() {
+            let exe = resolve(None, None, Some(r"C:\Users\u\AppData\Local")).unwrap();
+            assert_eq!(
+                exe,
+                PathBuf::from(r"C:\Users\u\AppData\Local\Programs\HyperOx\bin\h0x.exe")
+            );
+        }
+
+        #[test]
+        fn missing_everything_is_an_error() {
+            assert!(resolve(None, None, None).is_err());
+        }
+
+        #[test]
+        fn previous_exe_is_beside_the_resolved_exe() {
+            let exe = resolve(None, Some(r"G:\HyperOx\runtime\h0x.exe"), None).unwrap();
+            assert_eq!(
+                previous_exe_path(&exe),
+                PathBuf::from(r"G:\HyperOx\runtime\h0x.previous.exe")
+            );
+        }
+
+        #[test]
+        fn verbatim_prefix_is_stripped_but_unc_is_kept() {
+            assert_eq!(
+                strip_verbatim_prefix(&PathBuf::from(r"\\?\G:\HyperOx\runtime\h0x.exe")),
+                PathBuf::from(r"G:\HyperOx\runtime\h0x.exe")
+            );
+            let unc = PathBuf::from(r"\\?\UNC\host\share\h0x.exe");
+            assert_eq!(strip_verbatim_prefix(&unc), unc);
+            let plain = PathBuf::from(r"G:\h0x.exe");
+            assert_eq!(strip_verbatim_prefix(&plain), plain);
+        }
     }
 }
