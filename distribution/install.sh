@@ -2,13 +2,13 @@
 set -eu
 
 BIN="h0x"
-MANIFEST_URL="https://github.com/vjk7989/h0x-ADE-Runtime/releases/latest/download/latest.json"
+MANIFEST_URL="https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest/download/latest.json"
 INSTALL_DIR="${H0X_INSTALL_DIR:-$HOME/.local/bin}"
 
 main() {
     echo ""
     echo "  HyperOx installer"
-    echo "  https://github.com/vjk7989/h0x-ADE-Runtime"
+    echo "  https://app.hyper0x.org/docs/"
     echo ""
 
     # detect platform
@@ -171,7 +171,7 @@ err()  { printf '  \033[31m✗\033[0m %s\n' "$1" >&2; exit 1; }
 
 need() {
     if ! command -v "$1" >/dev/null 2>&1; then
-        err "requires '$1' — install it first, or download a binary manually from https://github.com/vjk7989/h0x-ADE-Runtime/releases"
+        err "requires '$1' — install it first, or download a binary manually from https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases"
     fi
 }
 

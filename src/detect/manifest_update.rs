@@ -16,7 +16,7 @@ pub(crate) const MANIFEST_ENGINE_VERSION: u32 = 3;
 /// The catalog is a signed asset of the latest release: `release.yml` signs it
 /// (and every agent manifest it lists) with the release key.
 const CATALOG_URL: &str =
-    "https://github.com/vjk7989/h0x-ADE-Runtime/releases/latest/download/agent-detection.toml";
+    "https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest/download/agent-detection.toml";
 const MAX_FETCH_BYTES: usize = 256 * 1024;
 
 #[derive(Debug, Clone)]
@@ -731,7 +731,7 @@ path = "codex.toml"
     fn catalog_is_a_release_asset_not_the_main_branch() {
         assert_eq!(
             CATALOG_URL,
-            "https://github.com/vjk7989/h0x-ADE-Runtime/releases/latest/download/agent-detection.toml"
+            "https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest/download/agent-detection.toml"
         );
     }
 

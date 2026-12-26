@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,6 +13,7 @@ from scripts.changelog import (
     build_latest_json,
     build_parser,
     canonicalize_manifest,
+    DEFAULT_LIVE_MANIFEST_URL,
     DEFAULT_PRODUCT_ANNOUNCEMENT_PATH,
     default_release_assets,
     ensure_current_release_assets_are_mirrored,
@@ -32,7 +34,7 @@ def release_assets(version: str) -> dict[str, str]:
     normalized = version.removeprefix("v")
     return {
         **default_release_assets(normalized),
-        "windows-x86_64": f"https://github.com/vjk7989/h0x-ADE-Runtime/releases/download/v{normalized}/h0x-windows-x86_64.zip",
+        "windows-x86_64": f"https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/download/v{normalized}/h0x-windows-x86_64.zip",
     }
 
 
@@ -129,11 +131,11 @@ class ChangelogScriptTests(unittest.TestCase):
         self.assertEqual(
             manifest["assets"],
             {
-                "linux-x86_64": "https://github.com/vjk7989/h0x-ADE-Runtime/releases/download/v0.1.1/h0x-linux-x86_64",
-                "linux-aarch64": "https://github.com/vjk7989/h0x-ADE-Runtime/releases/download/v0.1.1/h0x-linux-aarch64",
-                "macos-x86_64": "https://github.com/vjk7989/h0x-ADE-Runtime/releases/download/v0.1.1/h0x-macos-x86_64",
-                "macos-aarch64": "https://github.com/vjk7989/h0x-ADE-Runtime/releases/download/v0.1.1/h0x-macos-aarch64",
-                "windows-x86_64": "https://github.com/vjk7989/h0x-ADE-Runtime/releases/download/v0.1.1/h0x-windows-x86_64.zip",
+                "linux-x86_64": "https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/download/v0.1.1/h0x-linux-x86_64",
+                "linux-aarch64": "https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/download/v0.1.1/h0x-linux-aarch64",
+                "macos-x86_64": "https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/download/v0.1.1/h0x-macos-x86_64",
+                "macos-aarch64": "https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/download/v0.1.1/h0x-macos-aarch64",
+                "windows-x86_64": "https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/download/v0.1.1/h0x-windows-x86_64.zip",
             },
         )
         self.assertEqual(manifest["releases"]["0.1.1"]["assets"], manifest["assets"])
@@ -453,7 +455,7 @@ class ChangelogScriptTests(unittest.TestCase):
                 "v0.1.1",
                 "### Fixed\n- One\n",
                 release_sha256(),
-                "vjk7989/h0x-ADE-Runtime",
+                "hyper-0x/h0x-ADE-Runtime-Releases",
             )
         )
 
@@ -491,7 +493,7 @@ class ChangelogScriptTests(unittest.TestCase):
                     "0.1.1",
                     "notes",
                     release_sha256(),
-                    "vjk7989/h0x-ADE-Runtime",
+                    "hyper-0x/h0x-ADE-Runtime-Releases",
                 )
 
     def test_release_latest_json_rejects_empty_notes_and_missing_digests(self) -> None:
@@ -519,7 +521,7 @@ class ChangelogScriptTests(unittest.TestCase):
             output = root / "dist-latest.json"
 
             args = build_parser().parse_args([
-                "release-latest-json", "--version", "0.1.1", "--repo", "vjk7989/h0x-ADE-Runtime",
+                "release-latest-json", "--version", "0.1.1", "--repo", "hyper-0x/h0x-ADE-Runtime-Releases",
                 "--notes", str(notes), "--artifacts", str(root), "--output", str(output),
                 "--path", str(template),
             ])
@@ -696,6 +698,49 @@ class ChangelogScriptTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ChangelogError, "does not match"):
             ensure_manifest_matches_expected(actual, expected, "test manifest")
+
+
+class PublicReleaseRepositoryTests(unittest.TestCase):
+    REPO = "hyper-0x/h0x-ADE-Runtime-Releases"
+    LATEST = f"https://github.com/{REPO}/releases/latest/download/"
+
+    def read(self, path: str) -> str:
+        # Text mode turns CRLF into LF, so a Windows checkout reads the same.
+        return (Path(__file__).resolve().parents[1] / path).read_text(encoding="utf-8")
+
+    def test_every_client_fetches_from_the_public_release_repository(self) -> None:
+        self.assertEqual(DEFAULT_LIVE_MANIFEST_URL, self.LATEST + "latest.json")
+        for path, constant, asset in (
+            ("src/update.rs", "UPDATE_MANIFEST_URL", "latest.json"),
+            ("src/remote/attach.rs", "UPDATE_MANIFEST_URL", "latest.json"),
+            ("src/detect/manifest_update.rs", "CATALOG_URL", "agent-detection.toml"),
+        ):
+            with self.subTest(path=path):
+                urls = re.findall(rf'const {constant}: &str =\s*"([^"]*)";', self.read(path))
+                self.assertEqual(urls, [self.LATEST + asset])
+
+        for path, asset in (
+            ("distribution/install.sh", "latest.json"),
+            ("distribution/install.ps1", "latest.json"),
+            ("distribution/install.cmd", "install.ps1"),
+        ):
+            with self.subTest(path=path):
+                text = self.read(path)
+                self.assertIn(f'{self.LATEST}{asset}"', text)
+                self.assertNotRegex(text, r"(?i)vjk7989|buckleson")
+                repos = re.findall(r"github\.com/([^/\s]+/[^/\s]+)/releases", text)
+                self.assertEqual(set(repos), {self.REPO})
+
+    def test_release_workflow_names_public_assets_but_releases_in_the_source_repository(self) -> None:
+        workflow = self.read(".github/workflows/release.yml")
+        command = re.search(r"changelog\.py release-latest-json((?:.*\\\n)+.*)", workflow)
+        self.assertIsNotNone(command)
+        self.assertEqual(re.findall(r"--repo\s+(\S+)", command[1]), [self.REPO])
+
+        # Without a `repository:` input the action releases in the repository it runs in.
+        _, action, release_step = workflow.partition("uses: softprops/action-gh-release@")
+        self.assertTrue(action)
+        self.assertNotRegex(release_step, r"(?m)^\s*repository:")
 
 
 if __name__ == "__main__":

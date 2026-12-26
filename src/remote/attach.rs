@@ -44,7 +44,7 @@ const BRIDGE_FAILURE_REPORT_TIMEOUT: Duration = Duration::from_secs(1);
 const REMOTE_SERVER_SHUTDOWN_POLL_INTERVAL: Duration = Duration::from_millis(100);
 const CURRENT_PROTOCOL: u32 = crate::protocol::PROTOCOL_VERSION;
 const UPDATE_MANIFEST_URL: &str =
-    "https://github.com/vjk7989/h0x-ADE-Runtime/releases/latest/download/latest.json";
+    "https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest/download/latest.json";
 const REMOTE_BINARY_ENV_VAR: &str = "H0X_REMOTE_BINARY";
 const REMOTE_OUTPUT_READY_MARKER: &str = "h0x-remote-output-ready:1";
 const WINDOWS_REMOTE_PATH_MARKER: &str = "h0x-remote-path:1:";

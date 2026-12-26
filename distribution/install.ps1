@@ -793,7 +793,7 @@ if ($useLocalPackage) {
     }
 } else {
     if ([string]::IsNullOrWhiteSpace($ManifestUrl)) {
-        $ManifestUrl = "https://github.com/vjk7989/h0x-ADE-Runtime/releases/latest/download/latest.json"
+        $ManifestUrl = "https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest/download/latest.json"
     }
 
     Write-Step "Fetching HyperOx release manifest"

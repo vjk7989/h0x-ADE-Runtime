@@ -22,18 +22,18 @@ HyperOx is in Beta: expect rough edges and breaking changes between releases.
 Linux and macOS:
 
 ```bash
-curl -fsSL https://github.com/vjk7989/h0x-ADE-Runtime/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest/download/install.sh | sh
 ```
 
 Windows PowerShell:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -c "irm https://github.com/vjk7989/h0x-ADE-Runtime/releases/latest/download/install.ps1 | iex"
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest/download/install.ps1 | iex"
 ```
 
 ### Manual download
 
-Pick the file for your platform from the [latest release](https://github.com/vjk7989/h0x-ADE-Runtime/releases/latest) and put it on your PATH as `h0x` (`h0x.exe` on Windows):
+Pick the file for your platform from the [latest release](https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest) and put it on your PATH as `h0x` (`h0x.exe` on Windows):
 
 | Platform | Asset |
 |---|---|
@@ -50,7 +50,7 @@ RWTEdqtOBn6VKQ/x9x3qWk/gIWUb/I1OlZXsTlHyrkp9Yq30qBki+tdt
 ```
 
 ```bash
-base=https://github.com/vjk7989/h0x-ADE-Runtime/releases/latest/download
+base=https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest/download
 curl -fsSLO $base/h0x-linux-x86_64
 curl -fsSLO $base/h0x-linux-x86_64.minisig
 minisign -Vm h0x-linux-x86_64 -P RWTEdqtOBn6VKQ/x9x3qWk/gIWUb/I1OlZXsTlHyrkp9Yq30qBki+tdt

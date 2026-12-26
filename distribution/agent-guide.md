@@ -28,21 +28,21 @@ Full concepts page: https://github.com/vjk7989/h0x-ADE-Runtime/blob/main/docs/ne
 Linux and macOS:
 
 ```bash
-curl -fsSL https://github.com/vjk7989/h0x-ADE-Runtime/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest/download/install.sh | sh
 h0x
 ```
 
 Windows PowerShell:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -c "irm https://github.com/vjk7989/h0x-ADE-Runtime/releases/latest/download/install.ps1 | iex"
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest/download/install.ps1 | iex"
 h0x
 ```
 
 If endpoint security blocks that fileless PowerShell command, use Command Prompt:
 
 ```cmd
-curl.exe -fsSLo install.cmd https://github.com/vjk7989/h0x-ADE-Runtime/releases/latest/download/install.cmd && install.cmd && del install.cmd
+curl.exe -fsSLo install.cmd https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest/download/install.cmd && install.cmd && del install.cmd
 h0x
 ```
 
