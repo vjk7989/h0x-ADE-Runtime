@@ -226,7 +226,7 @@ jobs:
           mkdir -p dist
           python3 scripts/changelog.py release-latest-json \
             --version "${GITHUB_REF_NAME#v}" \
-            --repo "$GITHUB_REPOSITORY" \
+            --repo hyper-0x/h0x-ADE-Runtime-Releases \
             --notes RELEASE_NOTES.md \
             --artifacts . \
             --output dist/latest.json

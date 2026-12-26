@@ -1,7 +1,7 @@
 @echo off
 setlocal
 
-set "INSTALLER_URL=https://github.com/vjk7989/h0x-ADE-Runtime/releases/latest/download/install.ps1"
+set "INSTALLER_URL=https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest/download/install.ps1"
 if defined H0X_INSTALLER_URL set "INSTALLER_URL=%H0X_INSTALLER_URL%"
 rem Plain HTTP is accepted only for a literal-loopback test server without userinfo.
 set "CURL_PROTOCOL="

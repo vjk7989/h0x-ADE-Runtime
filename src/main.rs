@@ -737,7 +737,7 @@ fn main() -> io::Result<()> {
         println!("Config: {}", config::config_path().display());
         println!("Logs:   {}", logging::help_log_paths_summary());
         println!("Env:    H0X_CONFIG_PATH overrides config file path");
-        println!("Home:   https://github.com/vjk7989/h0x-ADE-Runtime");
+        println!("Home:   https://app.hyper0x.org/docs/");
         println!();
         println!("{}", cli::AGENT_HELP_FOOTER);
         return Ok(());

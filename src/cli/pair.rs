@@ -23,7 +23,7 @@ install folder, or PATH).";
 
 const TERMINAL: &str = "h0x-bridge-web";
 const LABEL: &str = "h0x-bridge=web";
-const INSTALL_HINT: &str = "h0x-core was not found. Install it (https://github.com/vjk7989/h0x-ADE-core/releases) or set H0X_CORE_BIN to its path.";
+const INSTALL_HINT: &str = "h0x-core was not found. Install it (https://github.com/hyper-0x/h0x-ADE-Core-Releases/releases) or set H0X_CORE_BIN to its path.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Mode {

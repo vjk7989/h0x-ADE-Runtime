@@ -288,7 +288,7 @@ fn root_and_command_group_help_point_agents_to_plain_text_docs() {
         for expected in [
             "Are you an AI? Use these resources ONLY IF your task specifically asks you to:",
             "h0x --skill",
-            "https://github.com/vjk7989/h0x-ADE-Runtime",
+            "https://app.hyper0x.org/docs/",
         ] {
             assert!(
                 stdout.contains(expected),

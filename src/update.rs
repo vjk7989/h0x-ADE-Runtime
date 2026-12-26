@@ -24,7 +24,7 @@ use interprocess::local_socket::traits::Stream as _;
 use serde::{Deserialize, Deserializer};
 
 const UPDATE_MANIFEST_URL: &str =
-    "https://github.com/vjk7989/h0x-ADE-Runtime/releases/latest/download/latest.json";
+    "https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest/download/latest.json";
 /// The public half of the key CI signs every release asset with (key id 29957E064EAB76C4).
 pub(crate) const RELEASE_PUBLIC_KEY: &str =
     "RWTEdqtOBn6VKQ/x9x3qWk/gIWUb/I1OlZXsTlHyrkp9Yq30qBki+tdt";
@@ -4122,7 +4122,7 @@ mod asset_url_tests {
     #[test]
     fn allows_only_exact_github_https_hosts() {
         for url in [
-            "https://github.com/vjk7989/h0x-ADE-Runtime/releases/download/v1/h0x",
+            "https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/download/v1/h0x",
             "https://objects.githubusercontent.com/github-production-release-asset/1?sp=r",
             "https://release-assets.githubusercontent.com/x#frag",
             "https://github.com",

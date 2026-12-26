@@ -9,7 +9,6 @@ fi
 candidate=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 [[ -x "$candidate" ]] || { echo "candidate binary is not executable: $candidate" >&2; exit 1; }
 script_dir=$(cd "$(dirname "$0")" && pwd)
-repo_root=$(cd "$script_dir/.." && pwd)
 baseline=${H0X_PERF_BASELINE_BIN:-}
 for command in jq lsof perl tmux; do
   command -v "$command" >/dev/null || { echo "required command not found: $command" >&2; exit 1; }
@@ -37,10 +36,9 @@ trap 'exit 143' TERM
 mkdir -p "$root/results"
 
 if [[ -z "$baseline" ]]; then
-  baseline_version=$(jq -er '.version' "$repo_root/distribution/latest.json")
   baseline="$root/h0x-baseline"
   curl -fL --retry 3 \
-    "https://github.com/vjk7989/h0x-ADE-Runtime/releases/download/v${baseline_version}/h0x-${platform}-${arch}" \
+    "https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest/download/h0x-${platform}-${arch}" \
     -o "$baseline"
   chmod +x "$baseline"
 else

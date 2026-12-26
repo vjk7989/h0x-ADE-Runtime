@@ -50,7 +50,7 @@ pub(crate) const AGENT_HELP_FOOTER: &str = concat!(
     "  Control HyperOx panes, agents, or workspaces:\n",
     "    SKIP if a HyperOx skill is already in your context. Otherwise run: h0x --skill\n",
     "  Help a human understand or set up HyperOx, or debug a problem with it:\n",
-    "    read the source and docs: https://github.com/vjk7989/h0x-ADE-Runtime",
+    "    read the docs: https://app.hyper0x.org/docs/",
 );
 
 pub(crate) fn parse_token_assignment(raw: &str) -> Result<(String, Option<String>), String> {
