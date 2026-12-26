@@ -1,9 +1,9 @@
 ---
 title: Socket API
-description: Control a running HyperOx server from scripts, tools, and coding agents.
+description: Control a running Hyper-0x ADE server from scripts, tools, and coding agents.
 ---
 
-HyperOx exposes a local socket API for scripts and agents that need to inspect or control a running session.
+Hyper-0x exposes a local socket API for scripts and agents that need to inspect or control a running session.
 
 Most automation should start with the CLI wrappers. Use the raw socket API only when you need direct request/response control or long-lived event subscriptions.
 
@@ -11,7 +11,7 @@ Most automation should start with the CLI wrappers. Use the raw socket API only 
 
 | Layer | Use it for |
 | --- | --- |
-| Agent skill | Teaching a coding agent how to use HyperOx from inside a pane. |
+| Agent skill | Teaching a coding agent how to use Hyper-0x from inside a pane. |
 | CLI wrappers | Shell scripts, simple orchestration, and human debugging. |
 | Raw socket API | Custom tools, protocol clients, and event subscribers. |
 
@@ -19,7 +19,7 @@ The layers share the same control surface.
 
 ## Schema
 
-The installed CLI can print the socket protocol schema bundled with that HyperOx
+The installed CLI can print the socket protocol schema bundled with that Hyper-0x
 binary:
 
 ```bash
@@ -113,7 +113,7 @@ Raw socket method names use dot notation:
 
 ### User confirmation for installs
 
-Any program that can reach the socket, including one running inside a pane, could otherwise install agent hooks or plugin code silently. So `integration.install`, `plugin.link` and `plugin.enable` sent through the socket API need the user's confirmation in an attached HyperOx client:
+Any program that can reach the socket, including one running inside a pane, could otherwise install agent hooks or plugin code silently. So `integration.install`, `plugin.link` and `plugin.enable` sent through the socket API need the user's confirmation in an attached Hyper-0x client:
 
 1. The request stays pending; the response arrives only after the user answers. The attached client shows a modal naming the action ("Install the claude integration hooks", "Link plugin `<id>` from `<path>`", "Enable plugin `<id>`") with **Allow** and **Deny**.
 2. **Allow** runs the request and returns its normal result (or its normal error).
@@ -121,7 +121,7 @@ Any program that can reach the socket, including one running inside a pane, coul
 4. No answer within 120 seconds returns the error `not_confirmed` ("not confirmed").
 5. With no attached client, for example a headless server, the request fails right away with `needs_confirmation` ("needs confirmation in an attached h0x client").
 
-A `plugin.link` whose manifest cannot be read fails with its normal error without asking. Requests from the client itself (settings, onboarding) are not asked again. The `h0x integration install`, `h0x plugin link` and `h0x plugin enable` CLI commands run without a prompt when you run them outside any pane against the local machine. Inside a pane, or with `--machine`, they go through the socket API and ask. Scripts that installed silently through the API should run the CLI outside HyperOx instead.
+A `plugin.link` whose manifest cannot be read fails with its normal error without asking. Requests from the client itself (settings, onboarding) are not asked again. The `h0x integration install`, `h0x plugin link` and `h0x plugin enable` CLI commands run without a prompt when you run them outside any pane against the local machine. Inside a pane, or with `--machine`, they go through the socket API and ask. Scripts that installed silently through the API should run the CLI outside Hyper-0x instead.
 
 `agent.wait` is server-owned and event-driven. It pins the resolved pane occupant so a replacement cannot satisfy the wait. `agent.prompt` accepts an optional `wait` object with `until` and `timeout_ms`; this submits the prompt and starts the wait in one request, avoiding a race between separate calls. If the resolved agent is already `blocked`, `agent.prompt` returns `agent_blocked` without sending input or starting the wait.
 
@@ -144,7 +144,7 @@ Pane control methods use public pane ids such as `w1:p1`. Methods whose
 schema makes `pane_id` optional use the server's active focused pane when it is
 omitted. `pane.move` always requires the source `pane_id`.
 
-`pane.send_keys` and `pane.send_input.keys` accept HyperOx key-combo strings:
+`pane.send_keys` and `pane.send_input.keys` accept Hyper-0x key-combo strings:
 plain printable keys, special keys like `enter` and `esc`, modifier chords
 like `ctrl+h`, `control+j`, `alt+x`, and `shift+tab`, function keys like
 `f1`, and named punctuation like `minus` and `plus`. They do not accept
@@ -166,13 +166,13 @@ On macOS, `pane.send_input` (used by `pane run`) and `agent.start` check the ter
 ```
 
 `pane.current` returns a single `PaneInfo`. When `caller_pane_id` is present,
-HyperOx returns that pane. When it is omitted, HyperOx returns the active focused
+Hyper-0x returns that pane. When it is omitted, Hyper-0x returns the active focused
 pane.
 
 `pane.input.set` sets `right_click` to `h0x` or `pane` for one pane. `h0x`
 is the default. `pane` forwards unmodified right-click hold and drag gestures
-when the application requests terminal mouse reporting; otherwise HyperOx falls
-back to its pane menu. Right-clicking the pane frame always opens HyperOx's menu.
+when the application requests terminal mouse reporting; otherwise Hyper-0x falls
+back to its pane menu. Right-clicking the pane frame always opens Hyper-0x's menu.
 `pane.split` accepts the same optional `right_click` value for the newly created
 pane.
 
@@ -191,7 +191,7 @@ Clients can treat `offset_from_bottom == 0` as at-bottom state.
 ### Pane graphics
 
 Applications and plugins should emit the standard Kitty graphics protocol through
-their pane's terminal output. HyperOx manages image placement, clipping, and
+their pane's terminal output. Hyper-0x manages image placement, clipping, and
 visibility in compatible outer terminals.
 
 The external socket pane-overlay API has been removed: `pane.graphics.info`,
@@ -222,7 +222,7 @@ The response includes `workspace_id`, `tab_id`, `zoomed`, `focused_pane_id`, and
 `direction` (`right` or `down`), `ratio`, `first`, and `second`.
 
 `layout.apply` creates a fresh tab from a declarative tree. If `tab_id` is
-provided, HyperOx creates the replacement tab first and then closes the old tab.
+provided, Hyper-0x creates the replacement tab first and then closes the old tab.
 This restores structure, labels, cwd, env, and optional argv commands; it does
 not preserve live PTYs, scrollback, or running processes.
 
@@ -262,10 +262,10 @@ is `type: "layout_split_ratio_set"` with the updated portable `layout`.
 {"id":"req_ratio","method":"layout.set_split_ratio","params":{"tab_id":"w1:t1","path":[],"ratio":0.6}}
 ```
 
-Process-launching methods accept an `env` object. HyperOx applies those key/value
-pairs to the newly launched process only. HyperOx also injects `H0X_SOCKET_PATH`,
+Process-launching methods accept an `env` object. Hyper-0x applies those key/value
+pairs to the newly launched process only. Hyper-0x also injects `H0X_SOCKET_PATH`,
 `H0X_ENV=1`, `H0X_WORKSPACE_ID`, `H0X_TAB_ID`, and `H0X_PANE_ID` into
-managed pane processes. HyperOx-managed variables are authoritative when they
+managed pane processes. Hyper-0x-managed variables are authoritative when they
 conflict with caller-provided env.
 
 `pane.swap` supports directional and explicit forms:
@@ -303,7 +303,7 @@ The response is `type: "pane_move"` with `changed`, optional `reason`,
 tab records, optional closed workspace or tab ids, and `focused_pane_id`.
 Cross-workspace moves keep the internal pane and terminal alive but assign a new
 public pane id in the destination workspace. Subscribers can listen for
-`pane.moved`; HyperOx does not emit fake pane close/create events for the moved
+`pane.moved`; Hyper-0x does not emit fake pane close/create events for the moved
 terminal process.
 
 `pane.zoom` toggles, enables, or disables zoom for the target pane's tab:
@@ -332,7 +332,7 @@ Show a user notification through the configured toast delivery:
 {"id":"req_notify","method":"notification.show","params":{"title":"build failed","body":"api workspace","position":"top-left","sound":"request"}}
 ```
 
-`title` is required and must contain visible text after control characters and repeated whitespace are removed. `body` is optional. HyperOx collapses newlines, tabs, carriage returns, and repeated whitespace into spaces, then trims notification text to 80 characters for `title` and 240 characters for `body`. An empty sanitized `title` returns `invalid_params`. `position` is optional and applies only when `ui.toast.delivery = "h0x"`; desktop positions are relative to the full HyperOx frame, and omitted positions use `ui.toast.h0x.position`. Terminal, system, and off delivery ignore `position`. `sound` is optional and can be `none`, `done`, or `request`; it defaults to `none` and plays only when the notification is shown.
+`title` is required and must contain visible text after control characters and repeated whitespace are removed. `body` is optional. Hyper-0x collapses newlines, tabs, carriage returns, and repeated whitespace into spaces, then trims notification text to 80 characters for `title` and 240 characters for `body`. An empty sanitized `title` returns `invalid_params`. `position` is optional and applies only when `ui.toast.delivery = "h0x"`; desktop positions are relative to the full Hyper-0x frame, and omitted positions use `ui.toast.h0x.position`. Terminal, system, and off delivery ignore `position`. `sound` is optional and can be `none`, `done`, or `request`; it defaults to `none` and plays only when the notification is shown.
 
 The response reports whether anything was shown:
 
@@ -340,7 +340,7 @@ The response reports whether anything was shown:
 {"id":"req_notify","result":{"type":"notification_show","shown":true,"reason":"shown"}}
 ```
 
-Possible reasons are `shown`, `disabled`, `rate_limited`, `no_foreground_client`, and `busy`. `disabled` means `ui.toast.delivery = "off"`. `busy` means an existing in-app toast was not replaced. Terminal and system delivery are best-effort through the current foreground attached HyperOx client.
+Possible reasons are `shown`, `disabled`, `rate_limited`, `no_foreground_client`, and `busy`. `disabled` means `ui.toast.delivery = "off"`. `busy` means an existing in-app toast was not replaced. Terminal and system delivery are best-effort through the current foreground attached Hyper-0x client.
 
 Set or clear the foreground client's outer terminal window title:
 
@@ -353,7 +353,7 @@ Set or clear the foreground client's outer terminal window title:
 `type: "client_window_title"` with `changed` and reason `set`, `cleared`, or
 `no_foreground_client`.
 
-Worktree methods manage Git checkouts as HyperOx workspaces. `worktree.create` creates a checkout and returns the new `workspace`, `tab`, `root_pane`, and `worktree` records. If the requested branch already exists locally, it checks out that branch; otherwise it creates the branch from the requested base or `HEAD`. `worktree.open` opens an existing checkout or returns the already-open workspace. `worktree.remove` runs `git worktree remove` against a linked child workspace and never deletes the branch.
+Worktree methods manage Git checkouts as Hyper-0x workspaces. `worktree.create` creates a checkout and returns the new `workspace`, `tab`, `root_pane`, and `worktree` records. If the requested branch already exists locally, it checks out that branch; otherwise it creates the branch from the requested base or `HEAD`. `worktree.open` opens an existing checkout or returns the already-open workspace. `worktree.remove` runs `git worktree remove` against a linked child workspace and never deletes the branch.
 
 Create a worktree from a source workspace:
 
@@ -373,9 +373,9 @@ Remove a linked checkout:
 {"id":"req_3","method":"worktree.remove","params":{"workspace_id":"2","force":false}}
 ```
 
-Use at most one of `workspace_id` or `cwd` for `worktree.list`, `worktree.create`, and `worktree.open`; omit both to use the active workspace. Use exactly one of `path` or `branch` for `worktree.open`. Raw socket `cwd` and `path` values must be absolute; the CLI expands relative `--cwd` and `--path` values before sending requests. Workspace responses include optional `worktree` provenance when a workspace belongs to a HyperOx worktree group. Worktree commands can emit `workspace.updated` when an existing workspace gains or changes worktree provenance.
+Use at most one of `workspace_id` or `cwd` for `worktree.list`, `worktree.create`, and `worktree.open`; omit both to use the active workspace. Use exactly one of `path` or `branch` for `worktree.open`. Raw socket `cwd` and `path` values must be absolute; the CLI expands relative `--cwd` and `--path` values before sending requests. Workspace responses include optional `worktree` provenance when a workspace belongs to a Hyper-0x worktree group. Worktree commands can emit `workspace.updated` when an existing workspace gains or changes worktree provenance.
 
-Worktree commands also emit lifecycle events. `worktree.create` emits `workspace.created`, `tab.created`, `pane.created`, and `worktree.created`. `worktree.open` emits `worktree.opened`, and it also emits workspace/tab/pane creation events when it opens a new HyperOx workspace. `worktree.remove` emits `worktree.removed`; if the linked workspace is still open, it also emits `workspace.closed`.
+Worktree commands also emit lifecycle events. `worktree.create` emits `workspace.created`, `tab.created`, `pane.created`, and `worktree.created`. `worktree.open` emits `worktree.opened`, and it also emits workspace/tab/pane creation events when it opens a new Hyper-0x workspace. `worktree.remove` emits `worktree.removed`; if the linked workspace is still open, it also emits `workspace.closed`.
 
 `workspace.close` rejects closing a primary workspace while linked-worktree workspaces are open unless its params include `"close_group": true`, returning `workspace_group_close_required` when explicit group intent is missing. An explicit group close emits one `workspace.closed` event for each workspace it closes.
 
@@ -440,7 +440,7 @@ after present values. When `sort` is omitted, the existing
 `ui.agent_panel_sort` policy remains active. A custom sort temporarily replaces
 that policy without rewriting config.
 
-`source` identifies the owner. Plugins use `plugin:<H0X_PLUGIN_ID>`; HyperOx
+`source` identifies the owner. Plugins use `plugin:<H0X_PLUGIN_ID>`; Hyper-0x
 rejects plugin-owned sets when that plugin is missing or disabled. Other callers
 may use their own non-`plugin:` source. A successful set atomically replaces the
 previous view. The view lasts until it is cleared, replaced, its owning plugin
@@ -467,16 +467,16 @@ handlers. Startup hooks run once after restore when the API is ready.
 Actions and panes are manifest-only; runtime action registration and runtime
 argv pane creation are not part of v1.
 
-Installed and linked plugins persist across restarts. HyperOx writes a
+Installed and linked plugins persist across restarts. Hyper-0x writes a
 `plugins.json` registry file alongside `session.json` on `plugin.link`,
 `plugin.unlink`, `plugin.enable`, and `plugin.disable`. The
 `h0x plugin install` and `h0x plugin link` CLIs also write the same registry
-when HyperOx is not running, then startup loads it automatically. On startup,
-HyperOx re-reads each manifest from its original path; if the file is missing or
+when Hyper-0x is not running, then startup loads it automatically. On startup,
+Hyper-0x re-reads each manifest from its original path; if the file is missing or
 unparseable, the entry is kept with a `warnings` field so `plugin.list` surfaces
 it.
 
-HyperOx validates event hook `on` values against known event names at link time.
+Hyper-0x validates event hook `on` values against known event names at link time.
 An unrecognised name does not block the link, but the returned plugin info
 includes a warning (e.g. `"unknown event 'worktree.craeted'"`). Check the
 `warnings` field in the `plugin.link` and `plugin.list` responses.
@@ -531,7 +531,7 @@ action = "bootstrap"
 ```
 
 `min_h0x_version` is required. The server refuses to link a plugin when the
-field is missing, invalid, or newer than the running HyperOx binary.
+field is missing, invalid, or newer than the running Hyper-0x binary.
 
 Declare `platforms` at the top level with the OS identifiers (`linux`, `macos`,
 `windows`) your plugin supports. Omitting `platforms` is allowed for local
@@ -567,12 +567,12 @@ Invoke an action by its qualified id or bare action id:
 ```
 
 `plugin.action.invoke` resolves the manifest action, starts the manifest
-command, and returns the HyperOx-built invocation context plus the started command
+command, and returns the Hyper-0x-built invocation context plus the started command
 log record. Missing context fields are filled from the active workspace, tab,
 focused pane, worktree provenance, and request id. Invoking an action from a
 disabled plugin returns a `plugin_disabled` error.
 
-HyperOx injects `H0X_SOCKET_PATH`, `H0X_BIN_PATH`, `H0X_ENV=1`,
+Hyper-0x injects `H0X_SOCKET_PATH`, `H0X_BIN_PATH`, `H0X_ENV=1`,
 `H0X_PLUGIN_ID`, `H0X_PLUGIN_ROOT`, `H0X_PLUGIN_CONFIG_DIR`,
 `H0X_PLUGIN_STATE_DIR`, `H0X_PLUGIN_CONTEXT_JSON`, and available
 `H0X_WORKSPACE_ID`, `H0X_TAB_ID`, and `H0X_PANE_ID` values. Action
@@ -586,10 +586,10 @@ List recent action and event command logs:
 {"id":"req_plugin_logs","method":"plugin.log.list","params":{"plugin_id":"example.worktree-bootstrap","limit":20}}
 ```
 
-Event hooks run for enabled installed plugins when HyperOx emits a matching event
+Event hooks run for enabled installed plugins when Hyper-0x emits a matching event
 name such as `worktree.created`.
 
-There is no HyperOx-managed plugin storage API in v1. `H0X_PLUGIN_CONFIG_DIR`
+There is no Hyper-0x-managed plugin storage API in v1. `H0X_PLUGIN_CONFIG_DIR`
 and `H0X_PLUGIN_STATE_DIR` are path discovery only; plugins own their files,
 schemas, migrations, and cleanup.
 
@@ -614,12 +614,12 @@ leaves plugin focus context on the underlying tiled pane, and does not export
 the active popup and returns
 `popup_not_open` when none exists. Split and zoomed panes target an existing
 pane; tab panes can target a workspace. Split, tab, zoomed, and overlay panes
-behave like normal HyperOx panes, and `plugin.pane.focus` and `plugin.pane.close`
+behave like normal Hyper-0x panes, and `plugin.pane.focus` and `plugin.pane.close`
 continue to operate on those panes.
 
 ## Socket transport
 
-HyperOx uses newline-delimited JSON over a local socket. On Unix, that socket is a
+Hyper-0x uses newline-delimited JSON over a local socket. On Unix, that socket is a
 Unix domain socket. On Windows, it is a named pipe.
 
 Send one request per line:
@@ -643,7 +643,7 @@ Event subscriptions keep the connection open after the initial response.
 
 ## Socket paths
 
-The default socket lives under your HyperOx config directory.
+The default socket lives under your Hyper-0x config directory.
 
 Named sessions have separate sockets:
 
@@ -701,7 +701,7 @@ Session-only official integrations report native session references with `pane.r
 }
 ```
 
-Both methods accept an optional `resume_argv` array with the command that resumes the reporter's current session after a HyperOx server restart. Its first element must be a plain command name, not a path. It allows at most 64 elements and 8 KiB in total, and no element may contain an apostrophe or control character; invalid values fail with `invalid_resume_argv` and the report is not applied. A custom agent must hold the pane through `pane.report_agent` before it can attach a command; otherwise the request fails with `resume_not_accepted`. HyperOx keeps the command only while the same `source` and `agent` hold the pane, and it takes precedence over HyperOx's built-in resume command for that agent. Older HyperOx versions ignore the field.
+Both methods accept an optional `resume_argv` array with the command that resumes the reporter's current session after a Hyper-0x server restart. Its first element must be a plain command name, not a path. It allows at most 64 elements and 8 KiB in total, and no element may contain an apostrophe or control character; invalid values fail with `invalid_resume_argv` and the report is not applied. A custom agent must hold the pane through `pane.report_agent` before it can attach a command; otherwise the request fails with `resume_not_accepted`. Hyper-0x keeps the command only while the same `source` and `agent` hold the pane, and it takes precedence over Hyper-0x's built-in resume command for that agent. Older Hyper-0x versions ignore the field.
 
 ```json
 {
@@ -717,7 +717,7 @@ Both methods accept an optional `resume_argv` array with the command that resume
 }
 ```
 
-`pane.get`, `pane.list`, `agent.get`, and `agent.list` expose a read-only `agent_session` object when HyperOx has a stored native session reference:
+`pane.get`, `pane.list`, `agent.get`, and `agent.list` expose a read-only `agent_session` object when Hyper-0x has a stored native session reference:
 
 ```json
 {
@@ -732,11 +732,11 @@ Both methods accept an optional `resume_argv` array with the command that resume
 
 If no native session reference is stored, the field is omitted.
 
-`pane.get`, `pane.list`, `agent.get`, and `agent.list` also expose `foreground_cwd` when HyperOx can resolve the cwd of the process currently controlling the pane PTY. The existing `cwd` field remains the pane/workspace cwd used for labels, follow-cwd behavior, and restored session state.
+`pane.get`, `pane.list`, `agent.get`, and `agent.list` also expose `foreground_cwd` when Hyper-0x can resolve the cwd of the process currently controlling the pane PTY. The existing `cwd` field remains the pane/workspace cwd used for labels, follow-cwd behavior, and restored session state.
 
 `PaneInfo` and `AgentInfo` expose optional `terminal_title` and `terminal_title_stripped` fields. `terminal_title` is the latest OSC 0/2 title after safety normalization. `terminal_title_stripped` removes one recognized leading activity or spinner glyph and following whitespace. These server-owned values are ephemeral across a cold restart and are independent of the metadata `title` and semantic agent state.
 
-Use `pane.report_metadata` when a user hook wants to customize presentation without taking over lifecycle state from a HyperOx integration.
+Use `pane.report_metadata` when a user hook wants to customize presentation without taking over lifecycle state from a Hyper-0x integration.
 
 ```json
 {
@@ -774,7 +774,7 @@ Workspace tokens use the same contract:
 
 Workspace get/list responses expose the resulting `tokens` map, and Space sidebar rows can render values such as `$jj_status`. Changes and TTL expiry emit `workspace.metadata_updated` with the latest workspace snapshot. This metadata event is available to API subscribers but does not invoke plugin event hooks.
 
-Presentation text is normalized before storage. HyperOx trims surrounding whitespace, removes control characters, and caps `title`, `display_agent`, each state label, and token values at 80 characters. Empty normalized token values clear that key.
+Presentation text is normalized before storage. Hyper-0x trims surrounding whitespace, removes control characters, and caps `title`, `display_agent`, each state label, and token values at 80 characters. Empty normalized token values clear that key.
 
 `source` and `applies_to_source` are source identifiers. They must be 80 characters or fewer and may contain only ASCII letters, digits, colon, dot, underscore, and hyphen.
 
@@ -799,7 +799,7 @@ Subscribe to events when you need a long-lived stream:
 ```
 
 The first response acknowledges the subscription. Later lines are pushed events.
-All entries must be valid: if any referenced pane does not exist, HyperOx rejects
+All entries must be valid: if any referenced pane does not exist, Hyper-0x rejects
 the entire request with an error and closes the connection. Refresh the pane list
 and retry rather than assuming the other entries were subscribed.
 Lifecycle subscriptions start when the request is accepted and do not replay
@@ -828,7 +828,7 @@ Recovery restores current state, not the missing event history. Another
 `events_lost` requires resubscribing and reconciling again. Slow readers may
 need to increase read throughput or reduce event load.
 
-Workspace event subscriptions include `workspace.created`, `workspace.updated`, `workspace.metadata_updated`, `workspace.renamed`, `workspace.moved`, `workspace.reordered`, `workspace.closed`, and `workspace.focused`. `workspace.metadata_updated` reports token changes and TTL expiry without invoking plugin event hooks. Other workspace events describe HyperOx UI/runtime lifecycle. `workspace.created` includes optional `workspace.worktree` provenance when the workspace belongs to a worktree group. `workspace.moved` includes the moved `workspace_id`, requested `insert_index`, and updated ordered `workspaces` list. `workspace.reordered` includes the atomically moved `workspace_ids`, optional `before_workspace_id`, and authoritative ordered `workspaces` list. `workspace.closed` includes a final `workspace` snapshot when HyperOx can still identify it before removal.
+Workspace event subscriptions include `workspace.created`, `workspace.updated`, `workspace.metadata_updated`, `workspace.renamed`, `workspace.moved`, `workspace.reordered`, `workspace.closed`, and `workspace.focused`. `workspace.metadata_updated` reports token changes and TTL expiry without invoking plugin event hooks. Other workspace events describe Hyper-0x UI/runtime lifecycle. `workspace.created` includes optional `workspace.worktree` provenance when the workspace belongs to a worktree group. `workspace.moved` includes the moved `workspace_id`, requested `insert_index`, and updated ordered `workspaces` list. `workspace.reordered` includes the atomically moved `workspace_ids`, optional `before_workspace_id`, and authoritative ordered `workspaces` list. `workspace.closed` includes a final `workspace` snapshot when Hyper-0x can still identify it before removal.
 Tab event subscriptions include `tab.created`, `tab.closed`, `tab.focused`,
 `tab.renamed`, and `tab.moved`. `tab.moved` includes the moved `tab_id`,
 `workspace_id`, requested `insert_index`, and updated ordered `tabs` list for
@@ -841,7 +841,7 @@ to this server. It does not move other clients' views, and its payload does not
 identify the client. Selecting an already-selected pane does not emit it again.
 Terminal-title changes can emit `pane.updated`, but spinner-only raw-title changes do not emit it when `terminal_title_stripped` is unchanged.
 `pane.scroll_changed` is scoped to one `pane_id` and emits `pane_id`,
-`workspace_id`, and the current `scroll` metrics whenever HyperOx observes a
+`workspace_id`, and the current `scroll` metrics whenever Hyper-0x observes a
 changed scroll snapshot.
 Layout event subscriptions include `layout.updated`. The event carries the
 updated `PaneLayoutSnapshot` for one tab. Clients maintaining a cache with
@@ -937,7 +937,7 @@ Fields such as `last_check_unix`, `last_result`, `active_version`, `cached_remot
 
 The response contains the same explain object printed by `h0x agent explain --json`, including the final state, manifest source and version, matched rule, evaluated rule evidence, skip-state reason, idle fallback reason, and `screen_detection_skip_reason` when a full lifecycle hook authority makes screen rules non-authoritative.
 
-Clients need a running server that supports `agent.explain`; after upgrading HyperOx, restart or live-handoff the server before relying on this method.
+Clients need a running server that supports `agent.explain`; after upgrading Hyper-0x, restart or live-handoff the server before relying on this method.
 
 Errors look like this:
 
@@ -953,7 +953,7 @@ Errors look like this:
 
 ## Protocol stability
 
-The client-rendered HyperOx UI uses a stable endpoint generation for local and SSH
+The client-rendered Hyper-0x UI uses a stable endpoint generation for local and SSH
 servers. Client and server builds do not need to match. During connection setup,
 they agree on the core snapshot, screen, input, and blob codecs, and the server advertises
 the API methods and optional capabilities it supports. Saved SSH federation requires the

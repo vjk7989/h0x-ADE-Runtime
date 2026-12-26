@@ -1,8 +1,8 @@
-# HyperOx runtime (h0x)
+# Hyper-0x ADE runtime (h0x)
 
-<img src="assets/logo.png" alt="HyperOx" width="96" align="right">
+<img src="assets/logo.png" alt="Hyper-0x" width="96" align="right">
 
-The terminal runtime your coding agents live on.
+The terminal runtime your coding agents live on. Part of Hyper-0x, formerly HyperOx.
 
 `h0x` is a terminal multiplexer built for people who run several coding agents at once. A background server owns the real terminal processes; clients attach to render them, so your agents keep working whether or not a window is open.
 
@@ -17,23 +17,23 @@ The terminal runtime your coding agents live on.
 
 ## Install
 
-HyperOx is in Beta: expect rough edges and breaking changes between releases.
+Hyper-0x is in Beta: expect rough edges and breaking changes between releases.
 
 Linux and macOS:
 
 ```bash
-curl -fsSL https://github.com/vjk7989/h0x-ADE-Runtime/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest/download/install.sh | sh
 ```
 
 Windows PowerShell:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -c "irm https://github.com/vjk7989/h0x-ADE-Runtime/releases/latest/download/install.ps1 | iex"
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest/download/install.ps1 | iex"
 ```
 
 ### Manual download
 
-Pick the file for your platform from the [latest release](https://github.com/vjk7989/h0x-ADE-Runtime/releases/latest) and put it on your PATH as `h0x` (`h0x.exe` on Windows):
+Pick the file for your platform from the [latest release](https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest) and put it on your PATH as `h0x` (`h0x.exe` on Windows):
 
 | Platform | Asset |
 |---|---|
@@ -50,7 +50,7 @@ RWTEdqtOBn6VKQ/x9x3qWk/gIWUb/I1OlZXsTlHyrkp9Yq30qBki+tdt
 ```
 
 ```bash
-base=https://github.com/vjk7989/h0x-ADE-Runtime/releases/latest/download
+base=https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest/download
 curl -fsSLO $base/h0x-linux-x86_64
 curl -fsSLO $base/h0x-linux-x86_64.minisig
 minisign -Vm h0x-linux-x86_64 -P RWTEdqtOBn6VKQ/x9x3qWk/gIWUb/I1OlZXsTlHyrkp9Yq30qBki+tdt
@@ -88,29 +88,17 @@ Print the bundled agent skill and hand it to the agent running inside a pane:
 h0x --skill
 ```
 
-The same file lives at [`skills/h0x/SKILL.md`](skills/h0x/SKILL.md). It teaches an agent to verify it is inside a HyperOx pane (`H0X_ENV=1`), split panes, start and prompt other agents, read output, and wait for state changes.
+The same file lives at [`skills/h0x/SKILL.md`](https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/blob/main/skills/h0x/SKILL.md). It teaches an agent to verify it is inside a Hyper-0x pane (`H0X_ENV=1`), split panes, start and prompt other agents, read output, and wait for state changes.
 
 Contributors and agents working on this repository should read [`AGENTS.md`](AGENTS.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-## Development
+## Part of Hyper-0x
 
-```bash
-git clone https://github.com/vjk7989/h0x-ADE-Runtime.git
-cd h0x-ADE-Runtime
-cargo build --release
-just test     # cargo nextest + maintenance script tests
-just check    # formatting, lints, tests, Windows cross-compile
-```
+Hyper-0x is three components that share one agent model:
 
-Debug builds use the `h0x-dev` config directory and socket so they never touch a stable install on the same machine.
-
-## Part of HyperOx
-
-HyperOx is three components that share one agent model:
-
-- **HyperOx runtime (`h0x`)**: this repository, the terminal multiplexer.
-- **HyperOx desktop app (`h0x-ade`)**: https://github.com/vjk7989/h0x-ADE-app
-- **HyperOx core (`h0x-core`)**: https://github.com/vjk7989/h0x-ADE-core, the headless terminal runtime the app is built on.
+- **Hyper-0x runtime (`h0x`)**: this repository, the terminal multiplexer.
+- **Hyper-0x desktop app (`h0x-ade`)**: https://github.com/hyper-0x/h0x-ADE-Releases
+- **Hyper-0x core (`h0x-core`)**: https://github.com/hyper-0x/h0x-ADE-Core-Releases, the headless terminal runtime the app is built on.
 
 ## License
 

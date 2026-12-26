@@ -463,7 +463,7 @@
           "key": "update.channel",
           "type": "enum",
           "default": "\"stable\" (\"preview\" for Windows preview builds)",
-          "description": "Update channel used by background version checks and h0x update. Stable Windows builds default to stable; existing Windows preview installs stay on preview until explicitly switched. Homebrew, mise, and Nix installs ignore the preview channel.",
+          "description": "Update channel used by background version checks and h0x update. Stable Windows builds default to stable; existing Windows preview installs stay on preview until explicitly switched.",
           "values": [
             "stable",
             "preview"
@@ -473,13 +473,13 @@
           "key": "update.version_check",
           "type": "boolean",
           "default": "true",
-          "description": "Check the HyperOx release page for new HyperOx versions in the background."
+          "description": "Check the Hyper-0x release page for new Hyper-0x versions in the background."
         },
         {
           "key": "update.manifest_check",
           "type": "boolean",
           "default": "true",
-          "description": "Check the HyperOx release page for remote agent-detection manifest updates in the background. Bundled manifests and local overrides still apply."
+          "description": "Check the Hyper-0x release page for remote agent-detection manifest updates in the background. Bundled manifests and local overrides still apply."
         }
       ]
     },
@@ -593,7 +593,7 @@
           "key": "keys.detach",
           "type": "keybinding",
           "default": "\"prefix+q\"",
-          "description": "Detach the current client from its HyperOx server."
+          "description": "Detach the current client from its Hyper-0x server."
         },
         {
           "key": "keys.reload_config",
@@ -641,7 +641,7 @@
           "key": "keys.remote_image_paste",
           "type": "string",
           "default": "\"ctrl+v\"",
-          "description": "Local-client shortcut that sends a clipboard image to a remote HyperOx session."
+          "description": "Local-client shortcut that sends a clipboard image to a remote Hyper-0x session."
         },
         {
           "key": "keys.new_tab",
@@ -893,7 +893,7 @@
           "key": "ui.sidebar_start_collapsed",
           "type": "boolean",
           "default": "false",
-          "description": "Start HyperOx with the sidebar collapsed. Changes take effect on the next launch."
+          "description": "Start Hyper-0x with the sidebar collapsed. Changes take effect on the next launch."
         },
         {
           "key": "ui.sidebar_collapsed_mode",
@@ -909,13 +909,13 @@
           "key": "ui.mobile_width_threshold",
           "type": "integer",
           "default": "64",
-          "description": "Terminal width at or below which HyperOx uses the mobile single-column layout."
+          "description": "Terminal width at or below which Hyper-0x uses the mobile single-column layout."
         },
         {
           "key": "ui.mouse_capture",
           "type": "boolean",
           "default": "true",
-          "description": "Capture mouse input for HyperOx's mouse UI."
+          "description": "Capture mouse input for Hyper-0x's mouse UI."
         },
         {
           "key": "ui.copy_on_select",
@@ -1044,7 +1044,7 @@
           "key": "ui.window_title",
           "type": "string",
           "default": "\"{hostname}: {workspace}\"",
-          "description": "Title HyperOx writes to the terminal it runs in. Tokens: {hostname}, {workspace}, {tab}, {pane}, {terminal_title}. Empty leaves the outer title alone."
+          "description": "Title Hyper-0x writes to the terminal it runs in. Tokens: {hostname}, {workspace}, {tab}, {pane}, {terminal_title}. Empty leaves the outer title alone."
         },
         {
           "key": "ui.agent_panel_sort",
@@ -1124,13 +1124,13 @@
           "key": "ui.toast.delay_seconds",
           "type": "integer",
           "default": "1",
-          "description": "Seconds to wait before sending finished or needs-input agent notifications. HyperOx notifies only if the pane is still in the same state when the delay expires. 0 is instant; valid values are 0 through 3600."
+          "description": "Seconds to wait before sending finished or needs-input agent notifications. Hyper-0x notifies only if the pane is still in the same state when the delay expires. 0 is instant; valid values are 0 through 3600."
         },
         {
           "key": "ui.toast.h0x.position",
           "type": "enum",
           "default": "\"bottom-right\"",
-          "description": "In-app toast position, relative to the full HyperOx frame.",
+          "description": "In-app toast position, relative to the full Hyper-0x frame.",
           "values": [
             "top-left",
             "top-right",
@@ -1440,7 +1440,7 @@
           "key": "session.resume_agents_on_restore",
           "type": "boolean",
           "default": "true",
-          "description": "Resume supported AI-agent panes into their native conversation sessions when restoring a HyperOx session."
+          "description": "Resume supported AI-agent panes into their native conversation sessions when restoring a Hyper-0x session."
         },
         {
           "key": "session.startup_per_agent_delay_ms",
@@ -1458,7 +1458,7 @@
           "key": "worktrees.directory",
           "type": "string",
           "default": "\"~/.h0x/worktrees\"",
-          "description": "Root directory under which HyperOx creates <repo>/<branch-slug> checkouts."
+          "description": "Root directory under which Hyper-0x creates <repo>/<branch-slug> checkouts."
         }
       ]
     },
