@@ -47,9 +47,9 @@ const TERMINAL_SESSION_CONTROL_USAGE: &str =
     "usage: h0x terminal session control <target> [--takeover] [--cols N] [--rows N]";
 pub(crate) const AGENT_HELP_FOOTER: &str = concat!(
     "Are you an AI? Use these resources ONLY IF your task specifically asks you to:\n",
-    "  Control HyperOx panes, agents, or workspaces:\n",
-    "    SKIP if a HyperOx skill is already in your context. Otherwise run: h0x --skill\n",
-    "  Help a human understand or set up HyperOx, or debug a problem with it:\n",
+    "  Control Hyper-0x ADE panes, agents, or workspaces:\n",
+    "    SKIP if a Hyper-0x skill is already in your context. Otherwise run: h0x --skill\n",
+    "  Help a human understand or set up Hyper-0x, or debug a problem with it:\n",
     "    read the docs: https://app.hyper0x.org/docs/",
 );
 
@@ -268,8 +268,10 @@ fn config_reset_keys(args: &[String]) -> std::io::Result<i32> {
         "Removed [keys], [keys.indexed], and [[keys.command]] from {}.",
         path.display()
     );
-    println!("Built-in v2 keybindings will apply after HyperOx restarts or reloads config.");
-    println!("If a HyperOx server is running, run `h0x server reload-config` to apply this now.");
+    println!("Built-in v2 keybindings will apply after Hyper-0x ADE restarts or reloads config.");
+    println!(
+        "If a Hyper-0x ADE server is running, run `h0x server reload-config` to apply this now."
+    );
     println!(
         "To restore: cp {} {}",
         backup_path.display(),

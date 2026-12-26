@@ -20,7 +20,7 @@ pub(crate) fn run_remote_api_bridge(args: &[String]) -> std::io::Result<()> {
                 std::io::Error::new(
                     error.kind(),
                     format!(
-                        "failed to connect to remote HyperOx API socket {}: {error}",
+                        "failed to connect to remote Hyper-0x ADE API socket {}: {error}",
                         path.display()
                     ),
                 )

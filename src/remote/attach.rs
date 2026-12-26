@@ -132,7 +132,7 @@ pub(crate) fn check_saved_ssh(target: &str, session: &str) -> io::Result<()> {
                 Ok(())
             }
             _ => Err(io::Error::other(format!(
-                "remote HyperOx server is stopped or incompatible; run `{}`",
+                "remote Hyper-0x ADE server is stopped or incompatible; run `{}`",
                 super::saved_ssh_bootstrap_command(target, session),
             ))),
         }
@@ -205,7 +205,7 @@ impl SavedSshSetup {
             }
         }
         Err(io::Error::other(format!(
-            "could not discover remote HyperOx sessions: {failure}; specify --remote-session to continue"
+            "could not discover remote Hyper-0x ADE sessions: {failure}; specify --remote-session to continue"
         )))
     }
 
@@ -756,7 +756,7 @@ pub(crate) fn ssh_authentication_command(target: &str) -> io::Result<SshAuthenti
         ));
     }
     if !crate::platform::remote_ssh_config_paths().multiplexing {
-        return Err(io::Error::new(io::ErrorKind::Unsupported, "interactive SSH recovery requires Unix OpenSSH multiplexing; authenticate outside HyperOx on this platform"));
+        return Err(io::Error::new(io::ErrorKind::Unsupported, "interactive SSH recovery requires Unix OpenSSH multiplexing; authenticate outside Hyper-0x ADE on this platform"));
     }
     if !crate::config::Config::load()
         .config
@@ -1573,7 +1573,7 @@ pub(super) fn find_installed_remote_h0x(ssh: &RemoteSsh) -> io::Result<RemoteHyp
     Err(io::Error::new(
         io::ErrorKind::Unsupported,
         format!(
-            "matching HyperOx is not ready on {}; run `h0x --remote {}` interactively to install or update it",
+            "matching Hyper-0x ADE is not ready on {}; run `h0x --remote {}` interactively to install or update it",
             ssh.target(),
             ssh.target()
         ),
@@ -1671,7 +1671,7 @@ pub(super) fn discover_remote_api_metadata(
         if !metadata.is_valid() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
-                "invalid remote HyperOx executable path",
+                "invalid remote Hyper-0x ADE executable path",
             ));
         }
         return Ok(metadata);
@@ -1695,7 +1695,7 @@ pub(super) fn discover_remote_api_metadata(
     }
     Err(io::Error::new(
         io::ErrorKind::Unsupported,
-        "remote HyperOx does not support machine API forwarding; update HyperOx on this machine",
+        "remote Hyper-0x ADE does not support machine API forwarding; update Hyper-0x on this machine",
     ))
 }
 
@@ -2274,7 +2274,7 @@ fn confirm_remote_install_with_running_server(
             eprintln!("remote h0x server on {target} is already compatible:");
             eprintln!("  server: v{}", version_label(version.as_deref()));
             eprintln!(
-                "HyperOx will install {} without stopping the running remote server.",
+                "Hyper-0x ADE will install {} without stopping the running remote server.",
                 current_version()
             );
         }
@@ -2298,7 +2298,7 @@ fn confirm_remote_install_with_running_server(
         eprintln!("remote h0x server on {target} is currently running:");
         eprintln!("  server: v{}", version_label(version.as_deref()));
         eprintln!(
-            "HyperOx will install {} and hand off live pane processes to the prepared server.",
+            "Hyper-0x ADE will install {} and hand off live pane processes to the prepared server.",
             current_version()
         );
         return Ok(false);
@@ -2307,7 +2307,7 @@ fn confirm_remote_install_with_running_server(
     eprintln!("remote h0x server on {target} is currently running:");
     eprintln!("  server: v{}", version_label(version.as_deref()));
     eprintln!(
-        "To complete the remote update, HyperOx must stop the running remote server after installing."
+        "To complete the remote update, Hyper-0x ADE must stop the running remote server after installing."
     );
     eprintln!("This stops active remote pane processes, including shells, agents, dev servers, and tests.");
     eprintln!();
@@ -2529,7 +2529,7 @@ fn confirm_remote_server_stop(
     match reason {
         RemoteServerRestartReason::EndpointProtocol => {
             eprintln!(
-                "the remote server predates HyperOx's stable endpoint protocol and must update before this client can attach."
+                "the remote server predates Hyper-0x ADE's stable endpoint protocol and must update before this client can attach."
             );
         }
         RemoteServerRestartReason::SurfaceInterest => {
@@ -2852,7 +2852,7 @@ for candidate in $candidates; do
         exit 0
     fi
 done
-printf '%s\n' 'remote HyperOx does not support machine API forwarding; update HyperOx on this machine' >&2
+printf '%s\n' 'remote Hyper-0x ADE does not support machine API forwarding; update Hyper-0x on this machine' >&2
 exit 2"#,
         discovery = known_remote_binary_candidate_script(platform),
         session = shell_quote(session),

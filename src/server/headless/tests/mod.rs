@@ -7493,7 +7493,7 @@ fn oversized_paste_rejection_notifies_only_the_sending_client() {
     ) {
         ServerMessage::ClientShellError { message } => assert_eq!(
             message,
-            "Paste rejected: Input message is 5000012 bytes; HyperOx's limit is 1048576 bytes"
+            "Paste rejected: Input message is 5000012 bytes; Hyper-0x ADE's limit is 1048576 bytes"
         ),
         other => panic!("expected client shell paste error, got {other:?}"),
     }
@@ -7523,7 +7523,7 @@ fn oversized_paste_rejection_notifies_only_the_sending_client() {
     ) {
         ServerMessage::ClientShellError { message } => assert_eq!(
             message,
-            "Paste rejected: Input message is 7000000 bytes; HyperOx's limit is 1048576 bytes"
+            "Paste rejected: Input message is 7000000 bytes; Hyper-0x ADE's limit is 1048576 bytes"
         ),
         other => panic!("expected client shell paste error, got {other:?}"),
     }
@@ -7609,7 +7609,7 @@ fn update_notification_is_semantic_for_system_delivery() {
                 notification.kind,
                 protocol::SemanticNotificationKind::UpdateInstalled
             );
-            assert_eq!(notification.title, "HyperOx v9.9.9 available");
+            assert_eq!(notification.title, "Hyper-0x ADE v9.9.9 available");
             assert_eq!(
                 notification.body.as_deref(),
                 Some("detach, run `h0x update`, then run h0x again to reconnect")

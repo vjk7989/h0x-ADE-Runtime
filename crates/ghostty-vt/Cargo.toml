@@ -2,7 +2,7 @@
 name = "ghostty-vt"
 version = "0.0.0"
 edition = "2021"
-description = "HyperOx's binding to its vendored libghostty-vt"
+description = "Hyper-0x ADE's binding to its vendored libghostty-vt"
 license = "Apache-2.0"
 repository = "https://github.com/vjk7989/h0x-ADE-Runtime"
 publish = false

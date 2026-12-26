@@ -111,7 +111,7 @@ fn main() {
     assert!(
         status.success(),
         "zig build for vendored libghostty-vt failed: {status}. \
-         Building HyperOx requires Zig 0.17.0; check `zig version` \
+         Building Hyper-0x ADE requires Zig 0.17.0; check `zig version` \
          or set ZIG to the path of a Zig 0.17.0 binary, then retry"
     );
 

@@ -209,7 +209,7 @@ impl ClientShellState {
             },
             KeybindAction::RemoveWorktree if !linked => {
                 self.set_endpoint_error(
-                    "This workspace is not a HyperOx-managed worktree checkout.",
+                    "This workspace is not a Hyper-0x-managed worktree checkout.",
                 );
                 outcome.repaint = true;
                 return;
@@ -458,7 +458,7 @@ impl ClientShellState {
                     ));
                 } else {
                     self.set_endpoint_error(
-                        "This workspace is not a HyperOx-managed worktree checkout.",
+                        "This workspace is not a Hyper-0x-managed worktree checkout.",
                     );
                 }
                 true

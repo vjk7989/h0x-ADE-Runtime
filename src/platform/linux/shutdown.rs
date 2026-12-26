@@ -52,7 +52,7 @@ async fn watch_connection(
             "Inhibit",
             &(
                 "shutdown",
-                "HyperOx",
+                "Hyper-0x ADE",
                 "Save terminal workspace layout",
                 "delay",
             ),

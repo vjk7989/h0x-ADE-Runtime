@@ -227,7 +227,7 @@ fn print_ready_message(api_socket: &Path, client_socket: &Path) {
          api socket: {}\n\
          client socket: {}\n\
          logs: {}\n\
-         did you mean to open the HyperOx TUI? run `h0x`; you do not need `h0x server`.\n",
+         did you mean to open the Hyper-0x ADE TUI? run `h0x`; you do not need `h0x server`.\n",
         api_socket.display(),
         client_socket.display(),
         crate::session::data_dir().join("h0x-server.log").display()

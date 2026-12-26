@@ -77,7 +77,7 @@ const DEFAULT_CONFIG: &str = r##"# h0x configuration
 #                  vesper
 # name = "catppuccin"
 
-# Follow host terminal light/dark appearance and switch HyperOx UI themes.
+# Follow host terminal light/dark appearance and switch Hyper-0x ADE UI themes.
 # Existing manual behavior is unchanged unless this is true.
 # auto_switch = false
 # dark_name = "catppuccin"
@@ -114,7 +114,7 @@ const DEFAULT_CONFIG: &str = r##"# h0x configuration
 
 # CWD policy for new panes, tabs, and workspaces when no explicit --cwd is provided.
 # Use "follow" to inherit the source pane/workspace, "home" for $HOME,
-# "current" for HyperOx's process directory, or a fixed path such as "~/Projects".
+# "current" for Hyper-0x's process directory, or a fixed path such as "~/Projects".
 # new_cwd = "follow"
 
 # Render pane images in Kitty graphics-compatible outer terminals.
@@ -126,7 +126,7 @@ const DEFAULT_CONFIG: &str = r##"# h0x configuration
 # so existing preview installs stay there until explicitly switched.
 # channel = "stable"
 
-# Check GitHub releases for new HyperOx versions in the background.
+# Check GitHub releases for new Hyper-0x versions in the background.
 # version_check = true
 
 # Check GitHub releases for remote agent-detection manifest updates in the background.
@@ -250,11 +250,11 @@ const DEFAULT_CONFIG: &str = r##"# h0x configuration
 # Collapsed sidebar presentation: "compact" keeps the narrow status rail, "hidden" uses zero width.
 # sidebar_collapsed_mode = "compact"
 
-# Terminal width at or below which HyperOx uses the mobile single-column layout.
+# Terminal width at or below which Hyper-0x uses the mobile single-column layout.
 # Increase this for foldables, tablets, or wide phone terminals.
 # mobile_width_threshold = 64
 
-# Capture mouse input for HyperOx's mouse UI.
+# Capture mouse input for Hyper-0x's mouse UI.
 # Set false to let the terminal handle normal clicks, such as Cmd-clicking URLs.
 # Pane apps like lazygit and btop can still receive mouse when they request it.
 # mouse_capture = true
@@ -265,16 +265,16 @@ const DEFAULT_CONFIG: &str = r##"# h0x configuration
 # copy_on_select = true
 
 # Host cursor policy: "auto", "native", or "drawn".
-# "auto" draws HyperOx's own cursor on native Windows builds and WSL to avoid ConPTY cursor flicker, and uses the native terminal cursor elsewhere.
-# "native" always uses the outer terminal cursor. "drawn" always draws HyperOx's cursor as terminal cell content.
+# "auto" draws Hyper-0x's own cursor on native Windows builds and WSL to avoid ConPTY cursor flicker, and uses the native terminal cursor elsewhere.
+# "native" always uses the outer terminal cursor. "drawn" always draws Hyper-0x's cursor as terminal cell content.
 # host_cursor = "auto"
 
-# Optional modifier that forwards right-click hold/drag gestures to pane apps instead of opening HyperOx's pane menu.
+# Optional modifier that forwards right-click hold/drag gestures to pane apps instead of opening Hyper-0x's pane menu.
 # Empty/off disables this. Shift is intentionally unsupported because terminals commonly reserve Shift+mouse.
 # right_click_passthrough_modifier = ""
 
 # Force a full redraw when the outer terminal regains focus.
-# Set false to reduce visible flashing when switching back to HyperOx.
+# Set false to reduce visible flashing when switching back to Hyper-0x.
 # Trade-off: rare host terminal surface corruption may persist until the next full redraw.
 # redraw_on_focus_gained = true
 
@@ -320,14 +320,14 @@ const DEFAULT_CONFIG: &str = r##"# h0x configuration
 
 # Ordered status entries at the right edge of the desktop tab bar.
 # Supported types: zoom, hostname, datetime, text, and command.
-# Hostname, datetime, and command entries resolve on the HyperOx server.
+# Hostname, datetime, and command entries resolve on the Hyper-0x server.
 # tab_bar_right = []
 # tab_bar_right_separator = " "
 
-# Title HyperOx writes to the terminal it runs in, which is what window managers
+# Title Hyper-0x writes to the terminal it runs in, which is what window managers
 # show in title, tab, and group bars. Tokens are {hostname}, {workspace}, {tab},
 # {pane}, and {terminal_title}; {{ and }} are literal braces.
-# The title renders on the HyperOx server, so {hostname} names the host the panes
+# The title renders on the Hyper-0x server, so {hostname} names the host the panes
 # run on even when attaching from a remote client.
 # Set to "" to leave the outer terminal title alone.
 # window_title = "{hostname}: {workspace}"
@@ -396,7 +396,7 @@ const DEFAULT_CONFIG: &str = r##"# h0x configuration
 
 [session]
 # Resume supported AI-agent panes into their native conversation sessions after
-# a HyperOx server restart. Requires official integrations that report session refs.
+# a Hyper-0x server restart. Requires official integrations that report session refs.
 # resume_agents_on_restore = true
 # Milliseconds between automatic agent restores; 0 starts them without spacing.
 # startup_per_agent_delay_ms = 100
@@ -406,7 +406,7 @@ const DEFAULT_CONFIG: &str = r##"# h0x configuration
 # When true (default), h0x runs remote ssh through a generated config that
 # includes your ~/.ssh/config first and adds ServerAliveInterval/
 # ServerAliveCountMax as fallbacks (so any keepalive values you set yourself
-# still win) to survive idle network/NAT timeouts. HyperOx also uses a private
+# still win) to survive idle network/NAT timeouts. Hyper-0x also uses a private
 # per-attach OpenSSH control socket to reuse the first authenticated connection.
 # Set false to run plain ssh against your ssh config unchanged — this does not
 # force keepalive or multiplexing off, it only stops h0x from adding its own.
@@ -725,7 +725,7 @@ fn main() -> io::Result<()> {
         println!("Options:");
         println!("  --session <name>    Use or create a named persistent session");
         println!("  --machine <label-or-id>  Run an API command on a saved SSH machine");
-        println!("  --remote <target>   Attach through SSH to a remote HyperOx server");
+        println!("  --remote <target>   Attach through SSH to a remote Hyper-0x ADE server");
         println!("  --remote-keybindings <local|server>");
         println!("                      Keybindings for --remote app attach (default: local)");
         println!("  --handoff           Opt into live handoff for update or remote attach");

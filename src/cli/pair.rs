@@ -13,7 +13,7 @@ const HELP: &str = "Usage:
   h0x pair [--lan | --tailscale | --tunnel]
   h0x --pair [--lan | --tailscale | --tunnel]
 
-Shows a link and QR code that adds this machine to the HyperOx phone app.
+Shows a link and QR code that adds this machine to the Hyper-0x ADE phone app.
 Without a flag, asks how the phone reaches this machine:
   --lan        phone on the same Wi-Fi
   --tailscale  phone on your Tailscale network
@@ -408,7 +408,10 @@ fn pair(
     if !out.stdout.ends_with('\n') {
         let _ = writeln!(stdout);
     }
-    let _ = writeln!(stdout, "On your phone: HyperOx -> Add machine -> Scan QR");
+    let _ = writeln!(
+        stdout,
+        "On your phone: Hyper-0x ADE -> Add machine -> Scan QR"
+    );
     0
 }
 
@@ -602,7 +605,7 @@ mod tests {
         );
         let text = String::from_utf8(out).unwrap();
         assert!(text.contains("https://link"));
-        assert!(text.contains("HyperOx -> Add machine -> Scan QR"));
+        assert!(text.contains("Hyper-0x ADE -> Add machine -> Scan QR"));
     }
 
     #[test]
@@ -1369,7 +1372,7 @@ mod edge_tests {
         assert_eq!(code, 0);
         assert_eq!(
             out,
-            "https://pc.example/#pair=CODE123\n[qr]\nexpires in 5 minutes\nOn your phone: HyperOx -> Add machine -> Scan QR\n"
+            "https://pc.example/#pair=CODE123\n[qr]\nexpires in 5 minutes\nOn your phone: Hyper-0x ADE -> Add machine -> Scan QR\n"
         );
         assert_eq!(out.matches("CODE123").count(), 1);
         // The panel's own pairing secret (from its ready line) is never echoed.
@@ -1384,7 +1387,7 @@ mod edge_tests {
         assert_eq!(code, 0);
         assert_eq!(
             out,
-            "LINK-ONLY\nOn your phone: HyperOx -> Add machine -> Scan QR\n"
+            "LINK-ONLY\nOn your phone: Hyper-0x ADE -> Add machine -> Scan QR\n"
         );
         assert!(!out.contains("PANELSECRET"));
         assert!(!out.contains("STDERRSECRET"));
@@ -1397,7 +1400,7 @@ mod edge_tests {
         let (code, out) = run_pair(&core, "h0x-core", Mode::Lan);
         assert_eq!(code, 0);
         assert!(
-            out.ends_with("On your phone: HyperOx -> Add machine -> Scan QR\n"),
+            out.ends_with("On your phone: Hyper-0x ADE -> Add machine -> Scan QR\n"),
             "{out:?}"
         );
         assert_eq!(out.matches("Scan QR").count(), 1);

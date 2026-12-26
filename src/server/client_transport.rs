@@ -942,7 +942,7 @@ pub(crate) fn handle_client_handshake(
                 version: PROTOCOL_VERSION,
                 encoding: RenderEncoding::SemanticFrame,
                 error: Some(
-                    "this client predates the stable endpoint protocol; upgrade the HyperOx client"
+                    "this client predates the stable endpoint protocol; upgrade the Hyper-0x ADE client"
                         .to_owned(),
                 ),
             };

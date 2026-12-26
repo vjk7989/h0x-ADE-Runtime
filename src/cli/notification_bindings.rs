@@ -7,7 +7,7 @@ use super::super::projection::{self, ParseError};
 
 pub(crate) fn command() -> Command {
     Command::new("notification")
-        .about("Show HyperOx notifications")
+        .about("Show Hyper-0x ADE notifications")
         .subcommand_required(true)
         .subcommand(
             projection::command("show", NotificationShowProjection::arguments())
