@@ -1066,7 +1066,7 @@ mod edge_tests {
     #[test]
     fn pair_not_found_hint_says_how_to_install() {
         assert!(INSTALL_HINT.contains("H0X_CORE_BIN"));
-        assert!(INSTALL_HINT.contains("h0x-ADE-core/releases"));
+        assert!(INSTALL_HINT.contains("https://github.com/hyper-0x/h0x-ADE-Core-Releases/releases"));
     }
 
     // ---- AC3: panel start / reuse / refuse ---------------------------------
