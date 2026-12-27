@@ -144,9 +144,7 @@ mod tests {
                 .unwrap();
             let peer = Arc::new(Mutex::new(None));
             let service = zbus::connection::Builder::address(address.trim())
-                .unwrap()
                 .name("org.freedesktop.login1")
-                .unwrap()
                 .serve_at(
                     "/org/freedesktop/login1",
                     LoginManager {
@@ -154,12 +152,10 @@ mod tests {
                         peer: peer.clone(),
                     },
                 )
-                .unwrap()
                 .build()
                 .await
                 .unwrap();
             let client = zbus::connection::Builder::address(address.trim())
-                .unwrap()
                 .build()
                 .await
                 .unwrap();

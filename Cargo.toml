@@ -63,8 +63,12 @@ signal-hook = "0.3"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # logind's delay inhibitor lets the server save before host shutdown kills panes.
-zbus = { version = "5.19", default-features = false, features = ["tokio"] }
+zbus = { version = "6.9", default-features = false, features = ["tokio", "proxy"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+# The tests play logind themselves.
+zbus = { version = "6.9", default-features = false, features = ["service"] }
 
 [target.'cfg(windows)'.dependencies]
 # UTF-16 SDDL input for interprocess security descriptors.
