@@ -58,10 +58,10 @@ jobs:
         with:
           persist-credentials: false
 
-      # RustSec advisories for the locked dependencies: deny.toml.
+      # RustSec advisories and crate sources for the locked dependencies: deny.toml.
       - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
         with:
-          command: check advisories
+          command: check advisories sources
 
   check:
     name: check (${{ matrix.os }})
@@ -103,7 +103,7 @@ jobs:
       - name: Install Rust tools
         uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
-          tool: just,cargo-nextest
+          tool: just@1.59.0,cargo-nextest@0.9.152
 
       - name: Install Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
