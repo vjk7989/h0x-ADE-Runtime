@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## [0.9.18] - 2026-12-27
+
+Updates from the public download page, and the new name: Hyper-0x ADE.
+
+### Changed
+- The product is now called Hyper-0x ADE in help, messages, notifications and the documentation. The `h0x` command, folders, file names and settings keep their names.
+- Updates, install links and issue links use the public repository, https://github.com/hyper-0x/h0x-ADE-Runtime-Releases.
+- The documentation no longer lists Homebrew, mise and Nix, which never had an h0x package.
+
+### Fixed
+- On Windows, `h0x update` no longer installs a second copy when you put `h0x.exe` in a folder of your own. It says that this copy is not managed by the installer and leaves it alone. Installs made by the installer update as before.
+- The update feed lists every released version again, so setting up a remote machine finds the version you have.
+
+### Security
+- serde_json 1.0.157 (RUSTSEC-2026-0649, -0650, -0659).
+
 ## [0.9.17] - 2026-12-03
 
 Pair your phone from the terminal, plus safety fixes.
