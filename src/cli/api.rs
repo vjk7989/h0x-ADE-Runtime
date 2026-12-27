@@ -89,7 +89,7 @@ fn schema_summary_text() -> std::io::Result<String> {
     schemas.sort();
 
     Ok(format!(
-        "HyperOx API schema\nprotocol: {}\nschema_version: {}\nschemas: {}\n\nUse `h0x api schema --json` to print the full schema.\nUse `h0x api schema --output PATH` to write it to a file.\n",
+        "Hyper-0x ADE API schema\nprotocol: {}\nschema_version: {}\nschemas: {}\n\nUse `h0x api schema --json` to print the full schema.\nUse `h0x api schema --output PATH` to write it to a file.\n",
         protocol,
         schema_version,
         schemas.join(", ")
@@ -111,7 +111,7 @@ mod tests {
     #[test]
     fn schema_summary_text_stays_human_sized() {
         let text = super::schema_summary_text().unwrap();
-        assert!(text.contains("HyperOx API schema"));
+        assert!(text.contains("Hyper-0x ADE API schema"));
         assert!(text.contains("Use `h0x api schema --json`"));
         assert!(text.len() < 400);
     }

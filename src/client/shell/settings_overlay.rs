@@ -188,7 +188,7 @@ pub(super) fn render_settings_overlay(
                 content,
                 "notification popups",
                 "choose where background popup notifications should appear",
-                &["off", "inside HyperOx", "via terminal", "via system"],
+                &["off", "inside Hyper-0x", "via terminal", "via system"],
                 settings.selected,
                 palette,
                 &mut choice_hits,

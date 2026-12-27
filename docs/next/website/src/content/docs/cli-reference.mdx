@@ -1,9 +1,9 @@
 ---
 title: CLI reference
-description: HyperOx commands for sessions, workspaces, tabs, panes, notifications, agents, waits, integrations, and status.
+description: Hyper-0x ADE commands for sessions, workspaces, tabs, panes, notifications, agents, waits, integrations, and status.
 ---
 
-HyperOx’s CLI talks to the running server over the same local socket API used by integrations and agents.
+Hyper-0x’s CLI talks to the running server over the same local socket API used by integrations and agents.
 
 Most commands print JSON responses for deterministic automation in scripts.
 
@@ -62,13 +62,13 @@ h0x machine enable <profile-id>
 h0x machine remove <profile-id>
 ```
 
-In an interactive terminal, `machine add` discovers running sessions and lets you choose when several are running. No running sessions, or no HyperOx installation, uses `default`; failed queries against an installed binary require an explicit choice. Add `--remote-session <name>` to skip discovery. Non-interactive commands use `default` unless that flag is supplied. `machine list` accepts optional `--json` for scripts. See [Connecting machines](/docs/connecting-machines/) for the full setup and connection guide.
+In an interactive terminal, `machine add` discovers running sessions and lets you choose when several are running. No running sessions, or no Hyper-0x installation, uses `default`; failed queries against an installed binary require an explicit choice. Add `--remote-session <name>` to skip discovery. Non-interactive commands use `default` unless that flag is supplied. `machine list` accepts optional `--json` for scripts. See [Connecting machines](/docs/connecting-machines/) for the full setup and connection guide.
 
 `machine add` checks the remote installation's capabilities, installs or updates with approval only when needed, and starts the requested session's background server before saving. Compatible release versions do not need to match. Run setup in an interactive terminal when installation or restart approval is required; failed or cancelled setup does not save a profile. Replacing a running server requires explicit approval with a default answer of No, and stops its pane processes. `machine add` never enables experimental handoff implicitly.
 
-Changes apply automatically to open local HyperOx clients, normally within a second. Added or enabled machines connect in the background; renaming does not reconnect. Removing or disabling disconnects only that machine and leaves its remote sessions running. Removing the machine you are viewing returns to Local, or shows Local as unavailable until it reconnects. Each profile stores an opaque ID, label, SSH target, explicit remote session, and enabled state in client state. HyperOx does not store passwords, private keys, or other SSH credentials.
+Changes apply automatically to open local Hyper-0x clients, normally within a second. Added or enabled machines connect in the background; renaming does not reconnect. Removing or disabling disconnects only that machine and leaves its remote sessions running. Removing the machine you are viewing returns to Local, or shows Local as unavailable until it reconnects. Each profile stores an opaque ID, label, SSH target, explicit remote session, and enabled state in client state. Hyper-0x does not store passwords, private keys, or other SSH credentials.
 
-Use `h0x machine status [<label-or-id>] [--json]` for fresh, noninteractive SSH and remote HyperOx checks. `reachable` describes this check, not a TUI's current connection. Use `h0x machine reconnect <label-or-id>` in a terminal for SSH authentication and verification; it does not install or update HyperOx. Open clients retry failed connections within 30 seconds. Clicking `! auth` or `! error` retries the connection; a failed attempt shows the latest error and CLI guidance; collapsed sidebars show `!`. See [Recovering SSH authentication](/docs/connecting-machines/#recovering-ssh-authentication) for platform limits. For remote setup, use `h0x --remote workbox`, adding `--session <name>` only for a named session.
+Use `h0x machine status [<label-or-id>] [--json]` for fresh, noninteractive SSH and remote Hyper-0x checks. `reachable` describes this check, not a TUI's current connection. Use `h0x machine reconnect <label-or-id>` in a terminal for SSH authentication and verification; it does not install or update Hyper-0x. Open clients retry failed connections within 30 seconds. Clicking `! auth` or `! error` retries the connection; a failed attempt shows the latest error and CLI guidance; collapsed sidebars show `!`. See [Recovering SSH authentication](/docs/connecting-machines/#recovering-ssh-authentication) for platform limits. For remote setup, use `h0x --remote workbox`, adding `--session <name>` only for a named session.
 
 Workspace, tab, pane IDs, and agent names belong to a single server. Selecting a machine in the UI does not retarget CLI commands. Use the global **prefix** `--machine <label-or-id>` to route API commands to a saved SSH machine:
 
@@ -83,7 +83,7 @@ The selector must match an enabled saved profile ID or a unique, case-sensitive 
 
 Supported commands are `workspace`, `worktree`, `tab`, `pane`, `notification`, `agent` (except `attach` and local `explain --file`), `api snapshot`, `status server`, and API-backed plugin commands (`link`, `unlink`, `enable`, `disable`, `list`, `action`, `log`, `pane`). Server commands support `stop`, `reload-config`, `agent-manifests`, and `reload-agent-manifests`. Local installation/configuration commands, plugin installation, session management, and interactive terminal attachment are not forwarded.
 
-Requests and responses travel through the JSON API over non-interactive SSH; API payloads are not interpolated into the SSH shell command. No open TUI is required, and the bridge never installs, starts, or restarts a server. Update the local CLI and remote HyperOx installation to support machine forwarding, and keep the running remote server's API protocol compatible. Authentication, unavailable machines, and incompatible versions fail without falling back to Local. Requests are not automatically retried after connection failure.
+Requests and responses travel through the JSON API over non-interactive SSH; API payloads are not interpolated into the SSH shell command. No open TUI is required, and the bridge never installs, starts, or restarts a server. Update the local CLI and remote Hyper-0x installation to support machine forwarding, and keep the running remote server's API protocol compatible. Authentication, unavailable machines, and incompatible versions fail without falling back to Local. Requests are not automatically retried after connection failure.
 
 Local pane IDs are not inherited by remote commands. Use explicit remote IDs; `--current` cannot refer to the caller's local pane. Remote worktree paths must be absolute, `~`, or start with `~/` (expanded on the server); plugin link paths must be absolute. The prefix targets one machine at a time; combined listings and routing through another TUI's connections are not included.
 
@@ -140,7 +140,7 @@ h0x server reload-agent-manifests
 h0x notification show <title> [--body TEXT] [--position top-left|top-right|bottom-left|bottom-right] [--sound none|done|request]
 ```
 
-`notification show` uses the configured `[ui.toast]` delivery. `--position` only affects in-app HyperOx toasts. `--sound` defaults to `none`; `done` and `request` play the existing finished and needs-attention sounds only when the notification is shown.
+`notification show` uses the configured `[ui.toast]` delivery. `--position` only affects in-app Hyper-0x toasts. `--sound` defaults to `none`; `done` and `request` play the existing finished and needs-attention sounds only when the notification is shown.
 
 ## Sessions
 
@@ -182,11 +182,11 @@ h0x worktree open [--workspace ID | --cwd PATH] (--path PATH | --branch NAME) [-
 h0x worktree remove --workspace ID [--force] [--trust-repository]
 ```
 
-Worktrees are normal HyperOx workspaces with Git checkout provenance. `worktree create` creates a Git worktree checkout, opens it as a workspace, and groups it with the parent repo workspace. If `--branch` names an existing local branch, HyperOx checks it out; otherwise it creates the branch from `--base` or `HEAD`. Without `--path`, HyperOx creates the checkout under `<worktrees.directory>/<repo>/<branch-slug>`.
+Worktrees are normal Hyper-0x workspaces with Git checkout provenance. `worktree create` creates a Git worktree checkout, opens it as a workspace, and groups it with the parent repo workspace. If `--branch` names an existing local branch, Hyper-0x checks it out; otherwise it creates the branch from `--base` or `HEAD`. Without `--path`, Hyper-0x creates the checkout under `<worktrees.directory>/<repo>/<branch-slug>`.
 
-`workspace close` closes only HyperOx state. Closing a primary workspace while linked-worktree workspaces are open requires `--group`; without it, the command leaves the group open and returns `workspace_group_close_required`. To delete the checkout, run `worktree remove`. It runs `git worktree remove`, never deletes the branch, and requires `--force` when Git refuses a dirty checkout.
+`workspace close` closes only Hyper-0x state. Closing a primary workspace while linked-worktree workspaces are open requires `--group`; without it, the command leaves the group open and returns `workspace_group_close_required`. To delete the checkout, run `worktree remove`. It runs `git worktree remove`, never deletes the branch, and requires `--force` when Git refuses a dirty checkout.
 
-Git rejects repositories owned by another user by default. If you have independently verified the repository, pass `--trust-repository` to trust its resolved path for that command only. HyperOx does not change your Git configuration.
+Git rejects repositories owned by another user by default. If you have independently verified the repository, pass `--trust-repository` to trust its resolved path for that command only. Hyper-0x does not change your Git configuration.
 
 ## Tabs
 
@@ -229,8 +229,8 @@ h0x pane move <pane_id> --new-workspace [--label TEXT] [--tab-label TEXT] [--foc
 h0x pane close <pane_id>
 ```
 
-For pane commands that accept `--current`, HyperOx uses the calling pane's
-`H0X_PANE_ID` when the command runs inside a HyperOx pane. For `pane split`,
+For pane commands that accept `--current`, Hyper-0x uses the calling pane's
+`H0X_PANE_ID` when the command runs inside a Hyper-0x pane. For `pane split`,
 an explicit pane id or `--pane ID` splits that pane. An omitted target splits
 the calling pane when `H0X_PANE_ID` is available, otherwise the focused pane.
 `--current` requires a calling pane and errors when `H0X_PANE_ID` is unavailable.
@@ -238,10 +238,10 @@ The split response exposes the new pane ID as `.result.pane.pane_id`.
 
 `pane input --right-click pane` forwards unmodified right-click gestures to a
 mouse-reporting pane application. `h0x` restores the default pane menu.
-Right-clicking the pane frame still opens HyperOx's menu. `pane split
+Right-clicking the pane frame still opens Hyper-0x's menu. `pane split
 --right-click pane` applies the same policy to the new pane at creation.
 
-After `pane move`, use `.result.move_result.pane.pane_id` for later commands. A cross-workspace move changes the workspace-qualified pane ID; the prior value remains at `.result.move_result.previous_pane_id`. The running process keeps its launch-time `H0X_PANE_ID`, `H0X_TAB_ID`, and `H0X_WORKSPACE_ID`; HyperOx retains the old pane ID as an alias for that terminal, so pane commands using `--current` still resolve it. A live agent name follows the terminal and continues to resolve after the move.
+After `pane move`, use `.result.move_result.pane.pane_id` for later commands. A cross-workspace move changes the workspace-qualified pane ID; the prior value remains at `.result.move_result.previous_pane_id`. The running process keeps its launch-time `H0X_PANE_ID`, `H0X_TAB_ID`, and `H0X_WORKSPACE_ID`; Hyper-0x retains the old pane ID as an alias for that terminal, so pane commands using `--current` still resolve it. A live agent name follows the terminal and continues to resolve after the move.
 
 Read output:
 
@@ -261,7 +261,7 @@ h0x pane send-keys <pane_id> <key> [key ...]
 h0x pane run <pane_id> <command>
 ```
 
-`<key>` uses HyperOx key-combo syntax: plain printable keys such as `a`,
+`<key>` uses Hyper-0x key-combo syntax: plain printable keys such as `a`,
 special keys such as `enter`, `tab`, `esc`, `backspace`, `left`, `right`,
 `up`, and `down`, modifier chords such as `ctrl+h`, `control+j`, `alt+x`,
 and `shift+tab`, function keys such as `f1`, and named punctuation such as
@@ -301,11 +301,11 @@ h0x pane release-agent <pane_id> \
 
 `report-agent-session` updates native session identity without reporting lifecycle state. `release-agent` ends that source's lifecycle authority when its agent process exits.
 
-Arguments after `--` are the command HyperOx runs to resume this session after a server restart. The first argument must be a plain command name on `PATH`, and no argument may contain an apostrophe.
+Arguments after `--` are the command Hyper-0x runs to resume this session after a server restart. The first argument must be a plain command name on `PATH`, and no argument may contain an apostrophe.
 
 `pane get`, `pane list`, `agent get`, and `agent list` include a read-only `agent_session` object when an official integration has reported a native session reference. If no native session reference is stored, the field is omitted.
 
-Those commands include `foreground_cwd` when HyperOx can resolve the cwd of the foreground process controlling the pane. The `cwd` field remains the pane/workspace cwd used for labels and follow-cwd behavior.
+Those commands include `foreground_cwd` when Hyper-0x can resolve the cwd of the foreground process controlling the pane. The `cwd` field remains the pane/workspace cwd used for labels and follow-cwd behavior.
 
 `pane get` and `pane list` include `scroll` when terminal scroll metrics are available. `scroll.offset_from_bottom == 0` means the pane is at the bottom of its scrollback.
 
@@ -328,11 +328,11 @@ h0x pane report-metadata <pane_id> \
 
 `STATUS` is one of `idle`, `working`, `blocked`, `done`, or `unknown`. `--agent` and `--applies-to-source` guard only `--title`, `--display-agent`, and `--state-label`. They do not guard token patches; token reporters own clearing or TTL refresh. Use `--display-agent` to change the visible name.
 
-Metadata text is normalized before storage. HyperOx trims surrounding whitespace, removes control characters, and caps `--title`, `--display-agent`, each `--state-label`, and token values at 80 characters. Empty normalized token values clear that key.
+Metadata text is normalized before storage. Hyper-0x trims surrounding whitespace, removes control characters, and caps `--title`, `--display-agent`, each `--state-label`, and token values at 80 characters. Empty normalized token values clear that key.
 
 `--token` patches one named display value; `--clear-token` removes one. Unmentioned tokens remain unchanged. Pane tokens are available to Agent sidebar rows as `$name`; workspace tokens are available to Space rows. TTL applies independently to the token keys updated by that call.
 
-`--source` and `--applies-to-source` must be 80 characters or fewer and may contain only ASCII letters, digits, colon, dot, underscore, and hyphen. `--ttl-ms` makes metadata expire automatically and must be between `1` and `86400000` milliseconds. Omit it for metadata that should stay until replaced, cleared, or the pane closes. `--seq` lets HyperOx ignore stale reports from the same `--source`; stale reports are accepted by the API but ignored by pane state. A pane or workspace accepts sequenced token reports from at most 32 distinct sources during its lifetime; clearing or expiry does not release those source slots.
+`--source` and `--applies-to-source` must be 80 characters or fewer and may contain only ASCII letters, digits, colon, dot, underscore, and hyphen. `--ttl-ms` makes metadata expire automatically and must be between `1` and `86400000` milliseconds. Omit it for metadata that should stay until replaced, cleared, or the pane closes. `--seq` lets Hyper-0x ignore stale reports from the same `--source`; stale reports are accepted by the API but ignored by pane state. A pane or workspace accepts sequenced token reports from at most 32 distinct sources during its lifetime; clearing or expiry does not release those source slots.
 
 ## Agents
 
@@ -355,17 +355,17 @@ h0x agent explain --file PATH --agent LABEL [--json|--verbose]
 
 Agent targets are either a unique live agent name or the pane ID that currently hosts the agent. Terminal IDs and bare agent-kind labels are not agent targets. Agents started through `agent start` require a name; manually launched agents remain unnamed and use their pane ID.
 
-`agent start` activates an existing available shell pane: the pane's interactive shell must own the foreground, with no foreground command, editor, or agent running. Topology must be created separately. Names are unique among live agents and must match `[a-z][a-z0-9_-]{0,31}`. The kind selects HyperOx's canonical interactive executable, while arguments after `--` are passed to that executable. Supported kinds are `pi`, `claude`, `codex`, `gemini`, `cursor`, `devin`, `agy`, `cline`, `omp`, `mastracode`, `opencode`, `copilot`, `kimi`, `kiro`, `droid`, `amp`, `grok`, `hermes`, `kilo`, `qodercli`, `qwen`, `letta`, `maki`, and `muse`. A name follows the current pane occupant and is cleared when that agent exits, is released, or is replaced. Temporary detection uncertainty does not clear it.
+`agent start` activates an existing available shell pane: the pane's interactive shell must own the foreground, with no foreground command, editor, or agent running. Topology must be created separately. Names are unique among live agents and must match `[a-z][a-z0-9_-]{0,31}`. The kind selects Hyper-0x's canonical interactive executable, while arguments after `--` are passed to that executable. Supported kinds are `pi`, `claude`, `codex`, `gemini`, `cursor`, `devin`, `agy`, `cline`, `omp`, `mastracode`, `opencode`, `copilot`, `kimi`, `kiro`, `droid`, `amp`, `grok`, `hermes`, `kilo`, `qodercli`, `qwen`, `letta`, `maki`, and `muse`. A name follows the current pane occupant and is cleared when that agent exits, is released, or is replaced. Temporary detection uncertainty does not clear it.
 
 A successful start returns only after the expected agent owns the same terminal and is ready for interactive input. If detection reports `blocked` during startup, the command returns `agent_not_ready` immediately. The name remains available for `agent read` and `agent send-keys`, and becomes ready for prompts after detection reports `idle`. The default startup timeout is 30000 milliseconds; explicit values must be greater than 3000 and no more than 300000.
 
-`agent prompt` honors live bracketed-paste mode and writes text followed by delayed Enter as one ordered submission, including while the agent is working. Success without `--wait` acknowledges the writes, not the start of a turn. On Windows, Codex receives a paste boundary before Enter so submission does not depend on prompt size; the caller timeout includes submission time. If the agent is already `blocked`, it returns `agent_blocked` without sending input. With `--wait`, a prompt sent from another non-working state has up to five seconds after submission to produce an observed `working` or `blocked` state or HyperOx returns `agent_prompt_stalled`; if the caller timeout expires first, HyperOx returns the normal `timeout` error. This prevents unrelated `idle`, `done`, or session changes from completing the wait. After activity is observed, it waits for the first requested settled status. It does not track individual turns. If the agent is already working, completion of that active turn may satisfy the wait. `--until` narrows the matching states and is rejected unless `--wait` is also present. Standalone `agent wait` returns immediately when the current status matches. Both default to `idle`, `done`, or `blocked`; use `--until unknown` explicitly when needed.
+`agent prompt` honors live bracketed-paste mode and writes text followed by delayed Enter as one ordered submission, including while the agent is working. Success without `--wait` acknowledges the writes, not the start of a turn. On Windows, Codex receives a paste boundary before Enter so submission does not depend on prompt size; the caller timeout includes submission time. If the agent is already `blocked`, it returns `agent_blocked` without sending input. With `--wait`, a prompt sent from another non-working state has up to five seconds after submission to produce an observed `working` or `blocked` state or Hyper-0x returns `agent_prompt_stalled`; if the caller timeout expires first, Hyper-0x returns the normal `timeout` error. This prevents unrelated `idle`, `done`, or session changes from completing the wait. After activity is observed, it waits for the first requested settled status. It does not track individual turns. If the agent is already working, completion of that active turn may satisfy the wait. `--until` narrows the matching states and is rejected unless `--wait` is also present. Standalone `agent wait` returns immediately when the current status matches. Both default to `idle`, `done`, or `blocked`; use `--until unknown` explicitly when needed.
 
-`idle` and `done` both mean ready for input. The CLI/API uses the server's seen state: `done` is idle but not yet marked seen, explicit `pane focus` / `agent focus` commands mark the target seen, and reads do not. Each TUI client tracks viewed completions independently, so its Done badge can differ from the CLI or another client. `blocked` means HyperOx recognized an approval or question UI. `unknown` means an agent is present but HyperOx cannot classify it confidently, not that its work succeeded.
+`idle` and `done` both mean ready for input. The CLI/API uses the server's seen state: `done` is idle but not yet marked seen, explicit `pane focus` / `agent focus` commands mark the target seen, and reads do not. Each TUI client tracks viewed completions independently, so its Done badge can differ from the CLI or another client. `blocked` means Hyper-0x recognized an approval or question UI. `unknown` means an agent is present but Hyper-0x cannot classify it confidently, not that its work succeeded.
 
-`agent send-keys` sends logical terminal keys such as `enter`, `up`, `esc`, or `ctrl+c`. HyperOx validates every key before writing any bytes. `agent read` reads the resolved terminal stream, and `agent rename` names an already detected agent.
+`agent send-keys` sends logical terminal keys such as `enter`, `up`, `esc`, or `ctrl+c`. Hyper-0x validates every key before writing any bytes. `agent read` reads the resolved terminal stream, and `agent rename` names an already detected agent.
 
-`agent explain` asks the running server to classify the same bottom-buffer detection snapshot used by screen detection, so live output reflects the server's active manifest cache. Because this uses the `agent.explain` socket method, restart or hand off to an updated server after upgrading HyperOx before using live explain. Use `--file PATH --agent LABEL` to explain a saved fixture locally instead. The default output shows the agent, final state, manifest source and version, matched rule with its region evidence, and any fallback, skip, or warning reasons. Add `--verbose` for visible evidence flags, cached remote version, local override shadowing, remote update status, and the full evaluated-rules list with matcher and region evidence. Add `--json` for issue reports or tests.
+`agent explain` asks the running server to classify the same bottom-buffer detection snapshot used by screen detection, so live output reflects the server's active manifest cache. Because this uses the `agent.explain` socket method, restart or hand off to an updated server after upgrading Hyper-0x before using live explain. Use `--file PATH --agent LABEL` to explain a saved fixture locally instead. The default output shows the agent, final state, manifest source and version, matched rule with its region evidence, and any fallback, skip, or warning reasons. Add `--verbose` for visible evidence flags, cached remote version, local override shadowing, remote update status, and the full evaluated-rules list with matcher and region evidence. Add `--json` for issue reports or tests.
 
 Use `pane send-text`, `pane send-keys`, `pane run`, and `terminal attach` for ordinary terminals, servers, tests, shells, or low-level terminal control. Use `pane run` when you want to submit a command with Enter.
 
@@ -391,7 +391,7 @@ viewport, for example
 `{"type":"terminal.mouse","action":"down","button":"left","column":12,"row":5}`.
 `action` is `down`, `up`, `drag`, or `move`; `button` is `left` (default),
 `right`, or `middle`; `modifiers` is optional and combines Shift = 1, Ctrl = 2,
-and Alt = 4 (default 0). A click is `down` followed by `up`. HyperOx encodes the
+and Alt = 4 (default 0). A click is `down` followed by `up`. Hyper-0x encodes the
 event for the application's mouse mode and drops it when the application has
 not enabled mouse reporting, so a plain shell never receives stray input.
 `move` reaches only applications that track all mouse motion.
@@ -463,7 +463,7 @@ h0x integration status [--outdated-only]
 
 ## Plugins
 
-Plugin commands install and run local executable workflow plugins. A plugin is a manifest plus out-of-process commands; HyperOx owns the host surface and plugins own their implementation language.
+Plugin commands install and run local executable workflow plugins. A plugin is a manifest plus out-of-process commands; Hyper-0x owns the host surface and plugins own their implementation language.
 
 Install, list, and remove plugins:
 
@@ -476,9 +476,9 @@ h0x plugin enable <plugin_id>
 h0x plugin disable <plugin_id>
 ```
 
-`plugin install` accepts GitHub shorthand only, such as `owner/h0x-plugin/worktree-bootstrap`. It uses `git`, shows a trust preview in interactive terminals, runs supported manifest build commands, and stores GitHub installs in a HyperOx-managed directory. Use `--yes` for noninteractive installs. `plugin update` refreshes every GitHub-managed plugin when no targets are given, or only the listed plugin ids or GitHub sources. It preserves each install's requested ref, skips unchanged commits and ignores locally linked plugins during bulk updates. Reinstalling a GitHub-managed plugin creates a new installation directory. Running plugins keep their original files; new invocations use the new installation. Installing over a locally linked plugin is refused. Plugin manifests must declare `min_h0x_version`; install and link fail when the plugin requires a newer HyperOx binary. `plugin list` is human-readable by default; pass `--json` for the raw API response.
+`plugin install` accepts GitHub shorthand only, such as `owner/h0x-plugin/worktree-bootstrap`. It uses `git`, shows a trust preview in interactive terminals, runs supported manifest build commands, and stores GitHub installs in a Hyper-0x-managed directory. Use `--yes` for noninteractive installs. `plugin update` refreshes every GitHub-managed plugin when no targets are given, or only the listed plugin ids or GitHub sources. It preserves each install's requested ref, skips unchanged commits and ignores locally linked plugins during bulk updates. Reinstalling a GitHub-managed plugin creates a new installation directory. Running plugins keep their original files; new invocations use the new installation. Installing over a locally linked plugin is refused. Plugin manifests must declare `min_h0x_version`; install and link fail when the plugin requires a newer Hyper-0x binary. `plugin list` is human-readable by default; pass `--json` for the raw API response.
 
-Plugin installation and enabled state are global to the current user. A plugin installed, linked, enabled, or disabled through one HyperOx session is immediately available with the same state in every session.
+Plugin installation and enabled state are global to the current user. A plugin installed, linked, enabled, or disabled through one Hyper-0x session is immediately available with the same state in every session.
 
 Local development:
 
@@ -526,20 +526,20 @@ h0x plugin pane close <pane_id>
 
 `plugin pane open` requires the plugin to be linked, enabled, and compatible
 with the current platform. It starts a manifest-declared `[[panes]]` command as
-a HyperOx-managed terminal pane. The manifest default is `overlay`, which opens a
+a Hyper-0x-managed terminal pane. The manifest default is `overlay`, which opens a
 temporary zoomed overlay over the active pane. It can also open as a split, a
 new tab, a zoomed pane, or a session-modal `popup` that does not change the tab
 layout. `--width` and `--height` set the outer popup dimensions in terminal
 cells or percentages such as `80%`; omitted dimensions default to half the
 terminal size, and values smaller than the popup minimum are clamped. A popup
-is not a HyperOx pane, does not export `H0X_PANE_ID`, and does not participate
+is not a Hyper-0x pane, does not export `H0X_PANE_ID`, and does not participate
 in pane or agent APIs. Native non-terminal plugin panes are outside plugin v1.
 
 New panes identify as `TERM_PROGRAM=h0x`, with `TERM_PROGRAM_VERSION` set to
-HyperOx's version. They keep `TERM=xterm-256color` and `COLORTERM=truecolor`.
-They also get `fish_handle_reflow=0`, because HyperOx reflows text on resize;
+Hyper-0x's version. They keep `TERM=xterm-256color` and `COLORTERM=truecolor`.
+They also get `fish_handle_reflow=0`, because Hyper-0x reflows text on resize;
 an inherited or explicit `fish_handle_reflow` value is kept.
-HyperOx removes inherited outer-terminal session markers (iTerm2, WezTerm, Kitty,
+Hyper-0x removes inherited outer-terminal session markers (iTerm2, WezTerm, Kitty,
 Windows Terminal, tmux, screen, and Zellij), iTerm2's `LC_TERMINAL` identity,
 and known Claude Code, Codex, and OMP session markers before applying explicit
 launch environment values. This prevents new panes from claiming the terminal
@@ -548,7 +548,7 @@ variables, including API keys and display settings, remain inherited rather than
 being replaced with the attaching client's environment. SSH-agent forwarding has
 its own reconnect handling. Existing pane processes are unchanged by this cleanup.
 
-`--env KEY=VALUE` can be repeated on process-launching commands. It applies to the newly launched process only. HyperOx-managed variables such as `H0X_SOCKET_PATH`, `H0X_BIN_PATH`, `H0X_ENV`, `H0X_WORKSPACE_ID`, `H0X_TAB_ID`, `H0X_PANE_ID`, `H0X_PLUGIN_ID`, `H0X_PLUGIN_ROOT`, `H0X_PLUGIN_CONFIG_DIR`, `H0X_PLUGIN_STATE_DIR`, `H0X_PLUGIN_ENTRYPOINT_ID`, and `H0X_PLUGIN_CONTEXT_JSON` stay authoritative when they conflict with caller-provided env.
+`--env KEY=VALUE` can be repeated on process-launching commands. It applies to the newly launched process only. Hyper-0x-managed variables such as `H0X_SOCKET_PATH`, `H0X_BIN_PATH`, `H0X_ENV`, `H0X_WORKSPACE_ID`, `H0X_TAB_ID`, `H0X_PANE_ID`, `H0X_PLUGIN_ID`, `H0X_PLUGIN_ROOT`, `H0X_PLUGIN_CONFIG_DIR`, `H0X_PLUGIN_STATE_DIR`, `H0X_PLUGIN_ENTRYPOINT_ID`, and `H0X_PLUGIN_CONTEXT_JSON` stay authoritative when they conflict with caller-provided env.
 
 ## Read sources
 
@@ -569,7 +569,7 @@ These meanings apply to reads. For `pane wait-output` only, both `recent` and `r
 | `H0X_SESSION` | Select a named session for CLI commands. |
 | `H0X_SOCKET_PATH` | Low-level socket path override. |
 | `H0X_PROCESS_DETECTION` | Linux process detection strategy: `native` (default) or opt-in `child-groups`. |
-| `H0X_ENV` | Set to `1` inside HyperOx-managed pane processes. |
+| `H0X_ENV` | Set to `1` inside Hyper-0x-managed pane processes. |
 | `H0X_PANE_ID` | Public pane id for the running pane process. |
 | `H0X_TAB_ID` | Public tab id for the running pane process. |
 | `H0X_WORKSPACE_ID` | Public workspace id for the running pane process. |

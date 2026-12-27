@@ -230,7 +230,7 @@ mod tests {
         for message in [
             "Permission denied (publickey)",
             "Host key verification failed",
-            "matching HyperOx is not ready; install or update",
+            "matching Hyper-0x ADE is not ready; install or update",
             "handshake rejected",
         ] {
             assert!(saved_ssh_failure_needs_attention(&io::Error::other(

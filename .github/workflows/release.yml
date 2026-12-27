@@ -33,12 +33,12 @@ jobs:
             libghostty_vt_optimize: ReleaseFast
             libghostty_vt_simd: 'true'
           - target: x86_64-apple-darwin
-            os: macos-latest
+            os: macos-15
             name: h0x-macos-x86_64
             libghostty_vt_optimize: ReleaseFast
             libghostty_vt_simd: 'true'
           - target: aarch64-apple-darwin
-            os: macos-latest
+            os: macos-15
             name: h0x-macos-aarch64
             libghostty_vt_optimize: ReleaseFast
             libghostty_vt_simd: 'true'
@@ -217,18 +217,29 @@ jobs:
             printf '%s\n' "$GITHUB_REF_NAME" > RELEASE_NOTES.md
           fi
 
-      # distribution/latest.json is committed at the previous release (docs/versions
-      # must match it until the docs are published after the tag). Build this
-      # release's manifest from it: the tag's version, notes and asset URLs, the
-      # digests of the artifacts built above, and the older releases kept.
+      # The feed must keep every published release: a client sets up a remote
+      # machine from its own version's entry. The committed
+      # distribution/latest.json lags behind, so build this release's manifest
+      # from the signed feed published now: the tag's version, notes and asset
+      # URLs, the digests of the artifacts built above, and the older releases
+      # kept.
       - name: Generate latest.json with asset digests
         run: |
+          sudo apt-get update -q && sudo apt-get install -y minisign
+          feed=https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest/download/latest.json
+          for suffix in "" .minisig; do
+            curl --proto =https --fail --silent --show-error --location --retry 3 \
+              --output "$RUNNER_TEMP/published-latest.json$suffix" "$feed$suffix"
+          done
+          key="$(sed -n '/RELEASE_PUBLIC_KEY: &str =/{n;s/.*"\(.*\)".*/\1/p;}' src/update.rs)"
+          minisign -V -P "$key" -m "$RUNNER_TEMP/published-latest.json"
           mkdir -p dist
           python3 scripts/changelog.py release-latest-json \
             --version "${GITHUB_REF_NAME#v}" \
             --repo hyper-0x/h0x-ADE-Runtime-Releases \
             --notes RELEASE_NOTES.md \
             --artifacts . \
+            --path "$RUNNER_TEMP/published-latest.json" \
             --output dist/latest.json
 
       # The agent-detection catalog is a signed release asset: the runtime fetches
@@ -245,7 +256,6 @@ jobs:
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
         run: |
-          sudo apt-get update -q && sudo apt-get install -y minisign
           [ -n "$MINISIGN_SECRET_KEY" ] || { echo "MINISIGN_SECRET_KEY is not set" >&2; exit 1; }
           (umask 077 && printf '%s\n' "$MINISIGN_SECRET_KEY" > "$RUNNER_TEMP/minisign.key")
           # The key has no password; an empty line answers a prompt if one comes.

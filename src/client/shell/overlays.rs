@@ -1259,8 +1259,8 @@ fn render_help_overlay(
 /// its prompt is not mistaken for a request to this machine.
 fn api_confirmation_heading(remote_label: Option<&str>) -> String {
     match remote_label {
-        Some(label) => format!(" A program asked HyperOx on {label} through its API:"),
-        None => " A program asked HyperOx through the local API:".to_owned(),
+        Some(label) => format!(" A program asked Hyper-0x on {label} through its API:"),
+        None => " A program asked Hyper-0x through the local API:".to_owned(),
     }
 }
 
@@ -1402,11 +1402,11 @@ mod api_confirmation_heading_tests {
     fn remote_prompt_names_the_endpoint_and_local_does_not() {
         assert_eq!(
             api_confirmation_heading(Some("build-box")),
-            " A program asked HyperOx on build-box through its API:"
+            " A program asked Hyper-0x on build-box through its API:"
         );
         assert_eq!(
             api_confirmation_heading(None),
-            " A program asked HyperOx through the local API:"
+            " A program asked Hyper-0x through the local API:"
         );
     }
 }

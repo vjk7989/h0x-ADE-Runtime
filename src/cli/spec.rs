@@ -13,7 +13,7 @@ pub(super) fn command() -> Command {
         .arg(help_flag())
         .arg(option("session", "NAME").help("Use or create a named persistent session"))
         .arg(option("machine", "LABEL-OR-ID").help("Run an API command on a saved SSH machine"))
-        .arg(option("remote", "TARGET").help("Attach through SSH to a remote HyperOx server"))
+        .arg(option("remote", "TARGET").help("Attach through SSH to a remote Hyper-0x ADE server"))
         .arg(
             option("remote-keybindings", "MODE")
                 .value_parser(["local", "server"])
@@ -141,7 +141,7 @@ fn status_command() -> Command {
 
 fn pair_command() -> Command {
     Command::new("pair")
-        .about("Show a link and QR code that adds this machine to the HyperOx phone app")
+        .about("Show a link and QR code that adds this machine to the Hyper-0x ADE phone app")
         .arg(flag("lan").help("Phone on the same Wi-Fi"))
         .arg(flag("tailscale").help("Phone on your Tailscale network"))
         .arg(flag("tunnel").help("Phone anywhere, through a Cloudflare tunnel"))

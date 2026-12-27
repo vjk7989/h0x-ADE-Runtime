@@ -28,7 +28,7 @@ pub(crate) fn run_remote_client_bridge(args: &[String]) -> io::Result<()> {
         io::Error::new(
             err.kind(),
             format!(
-                "failed to connect to remote HyperOx client socket {}: {err}",
+                "failed to connect to remote Hyper-0x ADE client socket {}: {err}",
                 socket_path.display()
             ),
         )

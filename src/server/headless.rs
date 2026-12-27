@@ -2115,7 +2115,7 @@ impl HeadlessServer {
                 max,
             } => {
                 let detail =
-                    format!("Input message is {size} bytes; HyperOx's limit is {max} bytes");
+                    format!("Input message is {size} bytes; Hyper-0x ADE's limit is {max} bytes");
                 let message = if matches!(
                     self.clients.get(&client_id).map(|client| &client.mode),
                     Some(ClientConnectionMode::ClientShell)

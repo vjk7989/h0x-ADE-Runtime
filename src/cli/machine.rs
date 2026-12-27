@@ -17,11 +17,11 @@ const HELP: &str = "Usage:
   h0x machine enable <profile-id>
   h0x machine disable <profile-id>
 
-Add prepares the remote HyperOx installation and starts its server before saving.
+Add prepares the remote Hyper-0x ADE installation and starts its server before saving.
 Missing or incompatible installations require approval in an interactive terminal.
-Changes apply automatically to open local HyperOx clients.
+Changes apply automatically to open local Hyper-0x clients.
 Removing or disabling a machine leaves its remote sessions running.
-Saved machines contain only a label, SSH target, explicit HyperOx session, and enabled state.
+Saved machines contain only a label, SSH target, explicit Hyper-0x session, and enabled state.
 SSH credentials and key material remain owned by OpenSSH.";
 
 #[derive(Serialize)]
@@ -201,7 +201,7 @@ fn reconnect(args: &[String]) -> std::io::Result<i32> {
     }
     crate::remote::check_saved_ssh(&profile.target, &profile.session)?;
     println!(
-        "Machine {} is reachable. Open HyperOx clients retry within 30 seconds.",
+        "Machine {} is reachable. Open Hyper-0x ADE clients retry within 30 seconds.",
         profile.id
     );
     Ok(0)
@@ -385,7 +385,7 @@ fn add(args: &[String]) -> std::io::Result<i32> {
             .store(&metadata);
     }
     println!("Saved SSH machine {id}. Remote server is ready.");
-    println!("Open HyperOx clients connect automatically.");
+    println!("Open Hyper-0x ADE clients connect automatically.");
     Ok(0)
 }
 

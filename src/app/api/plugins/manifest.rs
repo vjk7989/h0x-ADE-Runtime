@@ -249,7 +249,9 @@ fn validate_min_h0x_version(value: Option<&str>) -> Result<String, (&'static str
     if required > current {
         return Err((
             "plugin_requires_newer_h0x",
-            format!("plugin requires HyperOx {required} or newer; current HyperOx is {current}"),
+            format!(
+                "plugin requires Hyper-0x ADE {required} or newer; current Hyper-0x is {current}"
+            ),
         ));
     }
     Ok(required.to_string())

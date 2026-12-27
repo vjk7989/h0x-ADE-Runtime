@@ -69,7 +69,7 @@ impl ClientContextMenuOverlay {
                     item("Zoom", Action::Zoom),
                     item(
                         if *right_click_passthrough {
-                            "Use HyperOx right-click menu"
+                            "Use Hyper-0x right-click menu"
                         } else {
                             "Send right-clicks to pane"
                         },

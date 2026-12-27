@@ -25,11 +25,11 @@ pub(super) fn mismatch_response(
 
     let message = if client_protocol > server_protocol {
         format!(
-            "client protocol {client_protocol} is newer than server protocol {server_protocol}; restart the HyperOx server before using this command. {restart_guidance}"
+            "client protocol {client_protocol} is newer than server protocol {server_protocol}; restart the Hyper-0x ADE server before using this command. {restart_guidance}"
         )
     } else {
         format!(
-            "client protocol {client_protocol} is older than server protocol {server_protocol}; upgrade the HyperOx client before using this command"
+            "client protocol {client_protocol} is older than server protocol {server_protocol}; upgrade the Hyper-0x ADE client before using this command"
         )
     };
 
@@ -99,7 +99,7 @@ mod tests {
         assert!(response
             .error
             .message
-            .contains("upgrade the HyperOx client"));
+            .contains("upgrade the Hyper-0x ADE client"));
         assert!(!response.error.message.contains("unused restart guidance"));
     }
 

@@ -1463,7 +1463,7 @@ fn api_confirmation_from_a_remote_endpoint_is_labelled_with_that_endpoint() {
     };
     let mut state = api_confirmation_state();
     let local = frame_text(&mut state);
-    assert!(local.contains("A program asked HyperOx through the local API:"));
+    assert!(local.contains("A program asked Hyper-0x through the local API:"));
 
     let profile = crate::client::endpoint::SavedSshEndpoint {
         id: crate::client::endpoint::ProfileId::parse("0123456789abcdef0123456789abcdef").unwrap(),
@@ -1497,7 +1497,7 @@ fn api_confirmation_from_a_remote_endpoint_is_labelled_with_that_endpoint() {
 
     let text = frame_text(&mut state);
     assert!(
-        text.contains("A program asked HyperOx on build-box through its API:"),
+        text.contains("A program asked Hyper-0x on build-box through its API:"),
         "{text}"
     );
     assert!(!text.contains("local API"), "{text}");

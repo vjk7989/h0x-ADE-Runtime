@@ -1,15 +1,15 @@
 ---
 title: Agent skill file
-description: Install HyperOx instructions for Claude Code or another coding agent.
+description: Install Hyper-0x ADE instructions for Claude Code or another coding agent.
 ---
 
-HyperOx ships a reusable agent skill file at [`skills/h0x/SKILL.md`](https://github.com/vjk7989/h0x-ADE-Runtime/blob/main/skills/h0x/SKILL.md).
+Hyper-0x ships a reusable agent skill file at [`skills/h0x/SKILL.md`](https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/blob/main/skills/h0x/SKILL.md).
 
-Install that file into any coding agent that supports reusable skills or custom instructions. The skill teaches the agent how to control HyperOx from inside a HyperOx pane.
+Install that file into any coding agent that supports reusable skills or custom instructions. The skill teaches the agent how to control Hyper-0x from inside a Hyper-0x pane.
 
 ## What the skill does
 
-The skill tells an agent to use the `h0x` CLI when `H0X_ENV=1` is set. That means the agent is running inside a HyperOx-managed pane and can safely talk to the local HyperOx socket.
+The skill tells an agent to use the `h0x` CLI when `H0X_ENV=1` is set. That means the agent is running inside a Hyper-0x-managed pane and can safely talk to the local Hyper-0x socket.
 
 With the skill installed, an agent can:
 
@@ -19,14 +19,14 @@ With the skill installed, an agent can:
 - wait for servers, tests, or another agent to finish
 - start helper agents in sibling panes
 
-The skill is a Markdown instruction file for agents. If HyperOx is already installed, run `h0x --skill` to print the release-matched copy bundled with that binary.
+The skill is a Markdown instruction file for agents. If Hyper-0x is already installed, run `h0x --skill` to print the release-matched copy bundled with that binary.
 
 ## Install it
 
 Install the skill with `npx skills`:
 
 ```bash
-npx skills add vjk7989/h0x-ADE-Runtime --skill h0x -g
+npx skills add hyper-0x/h0x-ADE-Runtime-Releases --skill h0x -g
 ```
 
 If you installed the skill while it lived at the repository root, rerun this add command once instead of using `skills update`. The add command replaces the oversized copy and records the new location.
@@ -36,25 +36,25 @@ The `-g` flag installs it globally for supported agents. Omit `-g` to install it
 Use the repository copy as the manual fallback and source of truth:
 
 ```text
-https://github.com/vjk7989/h0x-ADE-Runtime/blob/main/skills/h0x/SKILL.md
+https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/blob/main/skills/h0x/SKILL.md
 ```
 
 For agents with a skill system, install that file as a skill named `h0x`. For agents without a skill system, paste the file into the agent's project or user instructions.
 
-After installation, start the agent inside HyperOx:
+After installation, start the agent inside Hyper-0x:
 
 ```bash
 h0x
 claude
 ```
 
-Or use any other coding agent in a HyperOx pane so `H0X_ENV=1` is available to the agent process.
+Or use any other coding agent in a Hyper-0x pane so `H0X_ENV=1` is available to the agent process.
 
 ## Safety rule
 
-The skill starts with one guardrail: if `H0X_ENV=1` is not set, the agent should stop and say it is not running inside a HyperOx-managed pane.
+The skill starts with one guardrail: if `H0X_ENV=1` is not set, the agent should stop and say it is not running inside a Hyper-0x-managed pane.
 
-This prevents an agent outside HyperOx from trying to control a session it does not own.
+This prevents an agent outside Hyper-0x from trying to control a session it does not own.
 
 ## Agent-facing reference
 
@@ -62,4 +62,4 @@ The full command guide lives in the skill file itself. It covers pane IDs, `pane
 
 Read the source file here:
 
-[Open `SKILL.md` on GitHub →](https://github.com/vjk7989/h0x-ADE-Runtime/blob/main/skills/h0x/SKILL.md)
+[Open `SKILL.md` on GitHub →](https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/blob/main/skills/h0x/SKILL.md)

@@ -1315,7 +1315,7 @@ fn prompt_to_stop_old_servers_before_update(
 ) -> Result<bool, String> {
     if !io::stdin().is_terminal() {
         return Err(
-            "one or more HyperOx sessions must stop for this update. Stop running HyperOx sessions when ready, then run `h0x update` again from an interactive terminal."
+            "one or more Hyper-0x ADE sessions must stop for this update. Stop running Hyper-0x sessions when ready, then run `h0x update` again from an interactive terminal."
                 .to_string(),
         );
     }
@@ -1446,7 +1446,7 @@ fn prompt_to_complete_plain_update(
     let (singular, plural) = target_group_nouns(&plans);
     let noun = if plans.len() == 1 { singular } else { plural };
     eprintln!(
-        "To complete the update, HyperOx must stop {} running {}.",
+        "To complete the update, Hyper-0x ADE must stop {} running {}.",
         plans.len(),
         noun
     );
@@ -2199,7 +2199,7 @@ pub fn self_update(options: SelfUpdateOptions) -> UpdateReport {
 fn run_update(options: SelfUpdateOptions, report: &mut UpdateReport) -> Result<(), String> {
     if is_nix_managed_install() {
         return Err(
-            "self-update is disabled for Nix installs; update with `nix profile upgrade` or update the flake input that provides HyperOx".into(),
+            "self-update is disabled for Nix installs; update with `nix profile upgrade` or update the flake input that provides Hyper-0x ADE".into(),
         );
     }
 
@@ -2279,8 +2279,8 @@ fn run_update(options: SelfUpdateOptions, report: &mut UpdateReport) -> Result<(
         if !options.live_handoff
             && !prompt_to_complete_plain_update(&server_update_decisions, &release)?
         {
-            eprintln!("HyperOx was not updated.");
-            eprintln!("Stop running HyperOx sessions when ready, then run `h0x update` again.");
+            eprintln!("Hyper-0x ADE was not updated.");
+            eprintln!("Stop running Hyper-0x sessions when ready, then run `h0x update` again.");
             return Ok(());
         }
         let previous = install_downloaded_update(downloaded_update)?;

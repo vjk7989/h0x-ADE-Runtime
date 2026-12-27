@@ -924,7 +924,7 @@ fn client_error_display_remote_connection_lost_has_reattach_hint() {
     let err = ClientError::ConnectionLost(io::Error::new(io::ErrorKind::BrokenPipe, "broken pipe"));
     let msg = err.to_string();
     assert!(
-        msg.contains("lost connection to remote HyperOx"),
+        msg.contains("lost connection to remote Hyper-0x ADE"),
         "should mention remote connection loss: {msg}"
     );
     assert!(

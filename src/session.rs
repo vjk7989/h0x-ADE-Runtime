@@ -124,7 +124,9 @@ pub fn restart_after_update_guidance(stop_command: &str, attach_command: Option<
     let restart = match attach_command {
         Some(command) => format!("Run `{stop_command}`, then run `{command}` again."),
         None => {
-            format!("Run `{stop_command}`, then restart HyperOx with the same socket override.")
+            format!(
+                "Run `{stop_command}`, then restart Hyper-0x ADE with the same socket override."
+            )
         }
     };
     format!(
@@ -993,7 +995,7 @@ mod tests {
 
         assert_eq!(
             active_restart_after_update_guidance(),
-            "Stop the old server to use the new version.\nStopping exits pane processes.\nRun `H0X_SOCKET_PATH=/tmp/custom-h0x.sock h0x server stop`, then restart HyperOx with the same socket override."
+            "Stop the old server to use the new version.\nStopping exits pane processes.\nRun `H0X_SOCKET_PATH=/tmp/custom-h0x.sock h0x server stop`, then restart Hyper-0x ADE with the same socket override."
         );
 
         std::env::remove_var(crate::api::SOCKET_PATH_ENV_VAR);
