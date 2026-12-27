@@ -363,6 +363,17 @@ pub(crate) fn ignore_server_hangup() {
     }
 }
 
+/// Sets `quit` on SIGINT, SIGTERM and SIGHUP, so a signalled client still
+/// restores its terminal.
+pub(crate) fn quit_on_termination(
+    quit: std::sync::Arc<std::sync::atomic::AtomicBool>,
+) -> std::io::Result<()> {
+    for signal in [libc::SIGINT, libc::SIGTERM, libc::SIGHUP] {
+        signal_hook::flag::register(signal, quit.clone())?;
+    }
+    Ok(())
+}
+
 /// Routes SIGINT and SIGTERM to `on_quit`, and logs SIGHUP without stopping.
 pub(crate) fn spawn_server_signal_monitor(
     on_quit: impl Fn(super::ServerQuitSignal) + Send + Sync + 'static,

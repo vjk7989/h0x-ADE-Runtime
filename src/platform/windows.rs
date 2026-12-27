@@ -24,6 +24,42 @@ pub(crate) use notifications::{
 pub(crate) use power::monitor_host_power;
 
 static ALLOW_UNELEVATED_CLIENTS: OnceLock<bool> = OnceLock::new();
+static CONSOLE_CTRL: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
+
+/// Claims every console control event (Ctrl-C, Ctrl-Break, close, logoff, shutdown).
+unsafe extern "system" fn console_ctrl(_event: u32) -> windows_sys::core::BOOL {
+    if let Some(on_event) = CONSOLE_CTRL.get() {
+        on_event();
+    }
+    1
+}
+
+/// One handler per process: a client or a server, never both.
+fn set_console_ctrl_handler(on_event: impl Fn() + Send + Sync + 'static) -> std::io::Result<()> {
+    use windows_sys::Win32::System::Console::SetConsoleCtrlHandler;
+
+    if CONSOLE_CTRL.set(Box::new(on_event)).is_err() {
+        return Err(std::io::ErrorKind::AlreadyExists.into());
+    }
+    if unsafe { SetConsoleCtrlHandler(Some(console_ctrl), 1) } == 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    Ok(())
+}
+
+pub(crate) fn quit_on_termination(quit: Arc<std::sync::atomic::AtomicBool>) -> std::io::Result<()> {
+    set_console_ctrl_handler(move || quit.store(true, AtomicOrdering::Release))
+}
+
+pub(crate) fn spawn_server_signal_monitor(
+    on_quit: impl Fn(super::ServerQuitSignal) + Send + Sync + 'static,
+) {
+    if let Err(err) =
+        set_console_ctrl_handler(move || on_quit(super::ServerQuitSignal::ConsoleControl))
+    {
+        tracing::warn!(%err, "failed to install server stop handler");
+    }
+}
 
 pub(crate) struct PrivateLocalListener {
     listener: interprocess::os::windows::named_pipe::PipeListener<
