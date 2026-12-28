@@ -486,22 +486,29 @@ fn a_reload_that_turns_the_list_off_keeps_it_off() {
 
 #[test]
 fn wide_letters_and_long_keys_keep_the_columns_straight() {
-    let config = client(
-        r#"
-[[keys.command]]
-key = ["prefix+shift+f1", "prefix+shift+f2", "prefix+shift+f3"]
-type = "shell"
-command = "true"
-description = "ウィンドウを全部閉じる長い説明です"
-
-[[keys.command]]
-key = "prefix+u"
-type = "shell"
-command = "true"
-description = "a打开一个新的窗口并且运行所有的测试"
-"#,
-    )
-    .config;
+    // The server sends custom commands; their keys replace the local ones.
+    let mut projection = snapshot();
+    for (keys, description) in [
+        (
+            vec!["prefix+shift+f1", "prefix+shift+f2", "prefix+shift+f3"],
+            "ウィンドウを全部閉じる長い説明です",
+        ),
+        (vec!["prefix+u"], "a打开一个新的窗口并且运行所有的测试"),
+    ] {
+        projection
+            .commands
+            .push(crate::protocol::ClientShellCommand {
+                command_id: description.into(),
+                binding_label: keys.join(" / "),
+                binding_labels: keys.into_iter().map(Into::into).collect(),
+                action: crate::protocol::ClientShellCommandAction::Shell,
+                description: Some(description.into()),
+            });
+    }
+    let mut state = client("");
+    state.set_snapshot(Box::new(projection));
+    let config = state.config;
+    assert_eq!(config.keybinds.keybinds.custom_commands.len(), 2);
     // Both columns are at their widest: 12 for the key, 24 for the label.
     const WIDE_COLUMN: u16 = 12 + 24 + 3;
     let area = Rect::new(0, 0, 200, 60);
@@ -531,8 +538,8 @@ description = "a打开一个新的窗口并且运行所有的测试"
             }
         }
     }
-    assert!(text.contains("ウィンドウを全部閉じる長 "));
-    assert!(text.contains("a打开一个新的窗口并且运  "));
+    assert!(text.contains(" shift+f1 / s ウィンドウを全部閉じる長 "));
+    assert!(text.contains(" u            a打开一个新的窗口并且运  "));
 }
 
 #[test]
