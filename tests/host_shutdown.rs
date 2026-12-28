@@ -28,7 +28,7 @@ impl LoginManager {
         _who: &str,
         _why: &str,
         mode: &str,
-    ) -> zbus::fdo::Result<zbus::zvariant::OwnedFd> {
+    ) -> zbus::fdo::Result<zbus::OwnedFd> {
         assert_eq!((what, mode), ("shutdown", "delay"));
         let (lock, peer) = UnixStream::pair().unwrap();
         peer.set_nonblocking(true).unwrap();
