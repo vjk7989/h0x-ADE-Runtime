@@ -188,6 +188,7 @@ pub(crate) fn keybind_help_groups(
                     binding_label(&keybinds.resize_pane_right),
                     "resize pane right",
                 ),
+                entry(binding_label(&keybinds.equalize_panes), "equalize panes"),
                 entry(binding_label(&keybinds.toggle_sidebar), "toggle sidebar"),
                 entry(binding_label(&keybinds.focus_pane_left), "focus pane left"),
                 entry(binding_label(&keybinds.focus_pane_down), "focus pane down"),
@@ -196,6 +197,10 @@ pub(crate) fn keybind_help_groups(
                     binding_label(&keybinds.focus_pane_right),
                     "focus pane right",
                 ),
+                entry(binding_label(&keybinds.swap_pane_left), "swap pane left"),
+                entry(binding_label(&keybinds.swap_pane_down), "swap pane down"),
+                entry(binding_label(&keybinds.swap_pane_up), "swap pane up"),
+                entry(binding_label(&keybinds.swap_pane_right), "swap pane right"),
                 entry(binding_label(&keybinds.cycle_pane_next), "cycle pane next"),
                 entry(
                     binding_label(&keybinds.cycle_pane_previous),
@@ -313,5 +318,25 @@ mod tests {
         let global = &groups[0].1;
         assert_eq!(global[0].0, "ctrl+space / ctrl+s");
         assert_eq!(global[0].1, "prefix mode");
+    }
+
+    #[test]
+    fn help_lists_the_equalize_and_swap_keys() {
+        let groups = keybind_help_groups(&Keybinds::default(), &[]);
+        let (_, panes) = groups.iter().find(|(group, _)| *group == "panes").unwrap();
+        for (key, label) in [
+            ("prefix+=", "equalize panes"),
+            ("prefix+shift+h", "swap pane left"),
+            ("prefix+shift+j", "swap pane down"),
+            ("prefix+shift+k", "swap pane up"),
+            ("prefix+shift+l", "swap pane right"),
+        ] {
+            let listed = panes
+                .iter()
+                .filter(|(_, listed)| *listed == label)
+                .map(|(key, _)| key.as_str())
+                .collect::<Vec<_>>();
+            assert_eq!(listed, [key], "{label}");
+        }
     }
 }

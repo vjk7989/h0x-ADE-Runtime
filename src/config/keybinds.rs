@@ -402,6 +402,7 @@ pub struct Keybinds {
     pub resize_pane_down: ActionKeybinds,
     pub resize_pane_up: ActionKeybinds,
     pub resize_pane_right: ActionKeybinds,
+    pub equalize_panes: ActionKeybinds,
     pub toggle_sidebar: ActionKeybinds,
     pub custom_commands: Vec<CustomCommandKeybind>,
 }
@@ -585,6 +586,7 @@ impl Config {
             resize_pane_down: empty_action!(),
             resize_pane_up: empty_action!(),
             resize_pane_right: empty_action!(),
+            equalize_panes: empty_action!(),
             toggle_sidebar: empty_action!(),
             custom_commands: Vec::new(),
         };
@@ -733,6 +735,7 @@ impl Config {
             apply_action!(keybinds.resize_pane_down, resize_pane_down, source);
             apply_action!(keybinds.resize_pane_up, resize_pane_up, source);
             apply_action!(keybinds.resize_pane_right, resize_pane_right, source);
+            apply_action!(keybinds.equalize_panes, equalize_panes, source);
             apply_action!(keybinds.toggle_sidebar, toggle_sidebar, source);
 
             if source == field_source!(indexed) {
@@ -2504,6 +2507,46 @@ swap_pane_right = "prefix+shift+l"
             diag.contains("kept keys.previous_workspace")
                 && diag.contains("disabled keys.swap_pane_right")
         }));
+    }
+
+    #[test]
+    fn equalize_panes_key_can_be_changed_removed_and_reports_a_conflict() {
+        let equals = (KeyCode::Char('='), KeyModifiers::empty());
+        let f = (KeyCode::Char('f'), KeyModifiers::empty());
+        for (toml, expected, conflict) in [
+            ("", vec![equals], false),
+            ("equalize_panes = \"prefix+f\"", vec![f], false),
+            (
+                "equalize_panes = [\"prefix+f\", \"prefix+=\"]",
+                vec![f, equals],
+                false,
+            ),
+            ("equalize_panes = \"\"", vec![], false),
+            // An older config that already uses the key keeps it.
+            ("zoom = \"prefix+=\"", vec![], false),
+            (
+                "zoom = \"prefix+=\"\nequalize_panes = \"prefix+=\"",
+                vec![],
+                true,
+            ),
+        ] {
+            let config: Config = toml::from_str(&format!("[keys]\n{toml}\n")).unwrap();
+            let diagnostics = config.collect_diagnostics();
+            let expected = expected
+                .into_iter()
+                .map(BindingTrigger::Prefix)
+                .collect::<Vec<_>>();
+            assert_eq!(
+                binding_triggers(&config.keybinds().equalize_panes),
+                expected,
+                "{toml}"
+            );
+            assert_eq!(diagnostics.len(), usize::from(conflict), "{diagnostics:?}");
+            assert!(diagnostics.iter().all(|diagnostic| {
+                diagnostic.contains("kept keys.zoom")
+                    && diagnostic.contains("disabled keys.equalize_panes")
+            }));
+        }
     }
 
     #[test]

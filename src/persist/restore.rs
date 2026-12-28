@@ -1057,6 +1057,38 @@ mod tests {
     }
 
     #[test]
+    fn equalized_sizes_come_back_after_a_restart() {
+        let (mut layout, root) = TileLayout::new();
+        for (direction, ratio) in [
+            (Direction::Horizontal, 0.8),
+            (Direction::Vertical, 0.3),
+            (Direction::Horizontal, 0.6),
+            (Direction::Vertical, 0.9),
+            (Direction::Horizontal, 0.4),
+        ] {
+            layout.split_pane(root, direction, ratio).unwrap();
+        }
+        assert!(layout.equalize());
+
+        let saved =
+            serde_json::to_string(&super::super::snapshot::capture_node(layout.root())).unwrap();
+        let snapshot: LayoutSnapshot = serde_json::from_str(&saved).unwrap();
+        let (node, id_map) = restore_node_remapped(&snapshot);
+        let mut restored = TileLayout::from_saved(node, id_map[&root.raw()]);
+
+        let area = ratatui::layout::Rect::new(0, 0, 173, 47);
+        let rects = |layout: &TileLayout| {
+            layout
+                .panes(area)
+                .iter()
+                .map(|info| info.rect)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(rects(&restored), rects(&layout));
+        assert!(!restored.equalize(), "the saved ratios are exact");
+    }
+
+    #[test]
     fn prune_restored_node_collapses_missing_branch() {
         let keep = PaneId::from_raw(11);
         let missing = PaneId::from_raw(12);

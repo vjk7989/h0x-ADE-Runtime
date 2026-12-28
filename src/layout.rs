@@ -295,6 +295,12 @@ impl TileLayout {
         set_ratio_at(&mut self.root, path, ratio.clamp(0.1, 0.9))
     }
 
+    /// Give the panes along each split direction equal space, within the
+    /// ratio limits. Returns true when a ratio changed.
+    pub fn equalize(&mut self) -> bool {
+        equalize_splits(&mut self.root)
+    }
+
     /// Adjust the nearest split in the given direction for the focused pane.
     /// `delta` is positive to grow, negative to shrink.
     pub fn resize_focused(&mut self, nav: NavDirection, delta: f32, area: Rect) {
@@ -675,6 +681,39 @@ fn set_ratio_at(node: &mut Node, path: &[bool], new_ratio: f32) -> bool {
     } else {
         false
     }
+}
+
+/// Panes placed side by side along `axis`; a split in the other direction is one.
+fn span_along(node: &Node, axis: Direction) -> usize {
+    match node {
+        Node::Split {
+            direction,
+            first,
+            second,
+            ..
+        } if *direction == axis => span_along(first, axis) + span_along(second, axis),
+        _ => 1,
+    }
+}
+
+fn equalize_splits(node: &mut Node) -> bool {
+    let Node::Split {
+        direction,
+        ratio,
+        first,
+        second,
+    } = node
+    else {
+        return false;
+    };
+    let first_span = span_along(first, *direction) as f32;
+    let second_span = span_along(second, *direction) as f32;
+    let target = valid_split_ratio(first_span / (first_span + second_span));
+    let mut changed = *ratio != target;
+    *ratio = target;
+    changed |= equalize_splits(first);
+    changed |= equalize_splits(second);
+    changed
 }
 
 fn get_ratio_at(node: &Node, path: &[bool]) -> Option<f32> {
@@ -1344,5 +1383,202 @@ mod tests {
         assert_eq!(layout.focused(), pane(4));
         assert!(layout.close_focused());
         assert_eq!(layout.focused(), pane(2));
+    }
+
+    /// Builds one row or column. Order 0 always splits the last pane, order 1
+    /// the first one, and the others a different pane each time.
+    fn line_of(direction: Direction, count: usize, order: usize) -> TileLayout {
+        let (mut layout, _) = TileLayout::new();
+        for step in 1..count {
+            let ids = layout.pane_ids();
+            let target = match order {
+                0 => ids[step - 1],
+                1 => ids[0],
+                _ => ids[(step * step / 2 + order) % step],
+            };
+            layout.split_pane(target, direction, 0.7).unwrap();
+        }
+        layout
+    }
+
+    #[test]
+    fn equalize_gives_rows_and_columns_equal_shares_in_any_build_order() {
+        for direction in [Direction::Horizontal, Direction::Vertical] {
+            for count in 2..=10 {
+                for order in 0..5 {
+                    let mut layout = line_of(direction, count, order);
+                    let last = layout.pane_ids()[count - 1];
+                    layout.focus_pane(last);
+                    let (ids, previous) = (layout.pane_ids(), layout.prev_focus);
+                    assert!(layout.equalize());
+                    assert_eq!(layout.pane_ids(), ids);
+                    assert_eq!((layout.focused(), layout.prev_focus), (last, previous));
+
+                    let ratios = split_snapshot(&layout);
+                    assert!(!layout.equalize(), "a second time changes nothing");
+                    assert_eq!(split_snapshot(&layout), ratios);
+
+                    for size in 10..=400 {
+                        let area = match direction {
+                            Direction::Horizontal => Rect::new(3, 1, size, 5),
+                            Direction::Vertical => Rect::new(3, 1, 5, size),
+                        };
+                        let sizes = layout
+                            .panes(area)
+                            .iter()
+                            .map(|info| match direction {
+                                Direction::Horizontal => info.rect.width,
+                                Direction::Vertical => info.rect.height,
+                            })
+                            .collect::<Vec<_>>();
+                        assert_eq!(sizes.iter().sum::<u16>(), size);
+                        assert!(
+                            sizes.iter().max().unwrap() - sizes.iter().min().unwrap() <= 1,
+                            "{direction:?} order {order} size {size}: {sizes:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn equalize_counts_a_group_in_the_other_direction_as_one() {
+        /// The members of the row or column that starts at `node`.
+        fn members<'a>(
+            node: &'a Node,
+            axis: Direction,
+            area: Rect,
+            out: &mut Vec<(&'a Node, Rect)>,
+        ) {
+            match node {
+                Node::Split {
+                    direction,
+                    ratio,
+                    first,
+                    second,
+                } if *direction == axis => {
+                    let (a, b) = split_rect(area, axis, *ratio);
+                    members(first, axis, a, out);
+                    members(second, axis, b, out);
+                }
+                _ => out.push((node, area)),
+            }
+        }
+        fn assert_equal_shares(node: &Node, area: Rect) {
+            let Node::Split { direction, .. } = node else {
+                return;
+            };
+            let mut line = Vec::new();
+            members(node, *direction, area, &mut line);
+            let sizes = line
+                .iter()
+                .map(|(_, rect)| match direction {
+                    Direction::Horizontal => rect.width,
+                    Direction::Vertical => rect.height,
+                })
+                .collect::<Vec<_>>();
+            assert!(
+                sizes.iter().max().unwrap() - sizes.iter().min().unwrap() <= 1,
+                "{direction:?} in {area:?}: {sizes:?}"
+            );
+            for (member, rect) in line {
+                assert_equal_shares(member, rect);
+            }
+        }
+
+        // A row of two, the right one split into three rows.
+        let (mut layout, left) = TileLayout::new();
+        let right = layout.split_pane(left, Direction::Horizontal, 0.8).unwrap();
+        let middle = layout.split_pane(right, Direction::Vertical, 0.2).unwrap();
+        layout.split_pane(middle, Direction::Vertical, 0.9).unwrap();
+        assert!(layout.equalize());
+        assert_eq!(
+            layout
+                .panes(Rect::new(0, 0, 120, 39))
+                .iter()
+                .map(|info| info.rect)
+                .collect::<Vec<_>>(),
+            [
+                Rect::new(0, 0, 60, 39),
+                Rect::new(60, 0, 60, 13),
+                Rect::new(60, 13, 60, 13),
+                Rect::new(60, 26, 60, 13),
+            ]
+        );
+
+        let mut seed = 0x9e37_79b9_u32;
+        let mut next = move |below: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            seed as usize % below
+        };
+        for count in 2..=10 {
+            for _ in 0..40 {
+                let (mut layout, _) = TileLayout::new();
+                for _ in 1..count {
+                    let ids = layout.pane_ids();
+                    let direction = [Direction::Horizontal, Direction::Vertical][next(2)];
+                    let ratio = 0.1 + next(80) as f32 / 100.0;
+                    layout
+                        .split_pane(ids[next(ids.len())], direction, ratio)
+                        .unwrap();
+                }
+                let ids = layout.pane_ids();
+                layout.equalize();
+                assert_eq!(layout.pane_ids(), ids);
+                assert!(!layout.equalize());
+                for (width, height) in [(200, 60), (173, 47), (81, 24)] {
+                    assert_equal_shares(layout.root(), Rect::new(2, 1, width, height));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn equalize_keeps_the_ratio_limits_and_repairs_a_broken_ratio() {
+        let (mut layout, root) = TileLayout::new();
+        assert!(!layout.equalize(), "one pane has nothing to share");
+        assert_eq!(layout.pane_ids(), [root]);
+
+        for count in 11..=24 {
+            for order in 0..2 {
+                let mut layout = line_of(Direction::Horizontal, count, order);
+                assert!(layout.equalize());
+                assert!(!layout.equalize());
+                assert!(split_snapshot(&layout)
+                    .iter()
+                    .all(|(_, ratio)| (0.1..=0.9).contains(ratio)));
+                let widths = |area| {
+                    layout
+                        .panes(area)
+                        .iter()
+                        .map(|info| info.rect.width)
+                        .collect::<Vec<_>>()
+                };
+                let wide = widths(Rect::new(0, 0, 80, 24));
+                assert_eq!(wide.iter().sum::<u16>(), 80);
+                assert!(wide.iter().all(|width| *width > 0), "{count}: {wide:?}");
+                // Fewer columns than panes, down to none, must not panic.
+                for width in 0..=10 {
+                    let narrow = widths(Rect::new(0, 0, width, 1));
+                    assert_eq!(narrow.iter().sum::<u16>(), width);
+                }
+            }
+        }
+
+        let mut broken = TileLayout::from_saved(
+            Node::Split {
+                direction: Direction::Horizontal,
+                ratio: f32::NAN,
+                first: Box::new(Node::Pane(pane(1))),
+                second: Box::new(Node::Pane(pane(2))),
+            },
+            pane(1),
+        );
+        assert!(broken.equalize());
+        assert!(!broken.equalize());
+        assert_eq!(split_snapshot(&broken), [(Direction::Horizontal, 0.5)]);
     }
 }

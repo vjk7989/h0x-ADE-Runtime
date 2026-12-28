@@ -4,6 +4,7 @@ pub(super) const MIN_TAB_WIDTH: u16 = 8;
 pub(super) const NEW_TAB_WIDTH: u16 = 3;
 pub(super) const WORKSPACE_HEADER_ROWS: u16 = 2;
 const ENDPOINT_ERROR_TIMEOUT_SECS: u64 = 5;
+const KEY_HINTS_DELAY: std::time::Duration = std::time::Duration::from_millis(600);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ClientShellKeybindingSource {
@@ -39,6 +40,7 @@ pub(crate) struct ClientShellConfig {
     pub(super) local_keys: crate::config::KeysConfig,
     pub(super) keybinding_source: ClientShellKeybindingSource,
     pub(super) prompt_new_tab_name: bool,
+    pub(super) key_hints: bool,
     pub(super) prompt_new_workspace_name: bool,
     pub(super) confirm_close: bool,
     pub(super) mouse_capture: bool,
@@ -959,6 +961,8 @@ pub(crate) struct ClientShellState {
     pub(super) pane_scroll_targets: HashMap<String, usize>,
     pub(super) copy_feedback: Option<crate::app::state::CopyFeedback>,
     pub(super) copy_feedback_deadline: Option<std::time::Instant>,
+    pub(super) key_hints_deadline: Option<std::time::Instant>,
+    pub(super) key_hints_visible: bool,
     pub(super) host_mouse_pixels: Option<crate::input::mouse::HostPixels>,
     pub(super) input_leases: ClientInputLeases,
     pub(super) popup_pending: bool,
@@ -1128,6 +1132,8 @@ impl ClientShellState {
             pane_scroll_targets: HashMap::new(),
             copy_feedback: None,
             copy_feedback_deadline: None,
+            key_hints_deadline: None,
+            key_hints_visible: false,
             host_mouse_pixels: None,
             input_leases: ClientInputLeases::default(),
             popup_pending: false,
@@ -1859,6 +1865,28 @@ impl ClientShellState {
             self.popup_pending = false;
             self.popup_pending_deadline = None;
         }
+    }
+
+    pub(super) fn enter_prefix_mode(&mut self) {
+        self.mode = ClientShellMode::Prefix;
+        self.key_hints_visible = false;
+        self.key_hints_deadline = (self.config.key_hints
+            && self.copy_or_terminal_mode() == ClientShellMode::Terminal)
+            .then(|| std::time::Instant::now() + KEY_HINTS_DELAY);
+    }
+
+    /// Repaints once when the key hints are due. Prefix mode left by then
+    /// drops them.
+    pub(crate) fn tick_key_hints(&mut self, now: std::time::Instant) -> bool {
+        if self
+            .key_hints_deadline
+            .is_none_or(|deadline| now < deadline)
+        {
+            return false;
+        }
+        self.key_hints_deadline = None;
+        self.key_hints_visible = self.mode == ClientShellMode::Prefix;
+        self.key_hints_visible
     }
 
     pub(crate) fn show_copy_feedback(&mut self, now: std::time::Instant) -> bool {

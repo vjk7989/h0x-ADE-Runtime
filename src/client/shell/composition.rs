@@ -642,6 +642,29 @@ impl ClientShellState {
         if let Some(bar) = mode_bar {
             occlusion.cover(bar);
         }
+        if self.key_hints_visible
+            && self.config.key_hints
+            && self.mode == ClientShellMode::Prefix
+            && self.overlay.is_none()
+            && self.hits.popup.is_none()
+        {
+            let mut area = layout.pane_surface;
+            if mode_bar.is_some_and(|bar| bar.y + 1 == area.bottom()) {
+                area.height = area.height.saturating_sub(1);
+            }
+            let mut cursor = frame.cursor.clone();
+            let mut composed = frame.to_ratatui_buffer()?;
+            if let Some(rect) = render::render_key_hints(
+                &mut composed,
+                area,
+                &self.config.keybinds,
+                &self.config.palette,
+            ) {
+                occlusion.cover(rect);
+                cursor = cursor.filter(|cursor| !rect.contains((cursor.x, cursor.y).into()));
+                frame.replace_from_ratatui_buffer_preserving_effects(&composed, cursor);
+            }
+        }
         if let Some(overlay) = self.overlay.as_ref() {
             let mut composed = frame.to_ratatui_buffer()?;
             let cursor = if let ClientShellOverlay::ContextMenu(menu) = overlay {

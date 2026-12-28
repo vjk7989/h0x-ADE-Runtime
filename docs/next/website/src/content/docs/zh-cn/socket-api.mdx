@@ -101,7 +101,7 @@ h0x pane read w1:p2 --source recent --lines 50
 | 标签页 | `tab.create`、`tab.list`、`tab.get`、`tab.focus`、`tab.rename`、`tab.move`、`tab.close` |
 | 窗格 | `pane.split`、`pane.swap`、`pane.move`、`pane.zoom`、`pane.layout`、`pane.process_info`、`pane.neighbor`、`pane.edges`、`pane.focus_direction`、`pane.resize`、`pane.list`、`pane.current`、`pane.get`、`pane.rename`、`pane.send_text`、`pane.send_keys`、`pane.send_input`、`pane.read`、`pane.report_agent`、`pane.report_agent_session`、`pane.report_metadata`、`pane.clear_agent_authority`、`pane.release_agent`、`pane.close`、`pane.wait_for_output` |
 | 弹窗 | `popup.close` |
-| 布局 | `layout.export`、`layout.apply`、`layout.set_split_ratio` |
+| 布局 | `layout.export`、`layout.apply`、`layout.set_split_ratio`、`layout.equalize` |
 | 智能体 | `agent.list`、`agent.get`、`agent.read`、`agent.explain`、`agent.send_keys`、`agent.prompt`、`agent.wait`、`agent.rename`、`agent.focus`、`agent.start` |
 | 事件 | `events.subscribe`、`events.wait` |
 | 集成 | `integration.install`、`integration.uninstall` |
@@ -212,6 +212,12 @@ CLI 的 `h0x api snapshot` 会把当前 `session.snapshot` 响应输出为 JSON,
 
 ```json
 {"id":"req_ratio","method":"layout.set_split_ratio","params":{"tab_id":"w1:t1","path":[],"ratio":0.6}}
+```
+
+`layout.equalize` 让标签页中的窗格按每个分割方向大小相同。传入 `tab_id` 或 `pane_id`；两者都省略时作用于当前活动标签页。响应是 `type: "layout_equalize"`，并包含更新后的 `layout`。
+
+```json
+{"id":"req_equalize","method":"layout.equalize","params":{"tab_id":"w1:t1"}}
 ```
 
 启动进程的方法接受一个 `env` 对象。Hyper-0x 只把这些键值对应用到新启动的进程。Hyper-0x 还向受管窗格进程注入 `H0X_SOCKET_PATH`、`H0X_ENV=1`、`H0X_WORKSPACE_ID`、`H0X_TAB_ID` 和 `H0X_PANE_ID`。与调用方提供的环境变量冲突时,Hyper-0x 管理的变量保持权威。
