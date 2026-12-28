@@ -2239,14 +2239,22 @@ fn run_update(options: SelfUpdateOptions, report: &mut UpdateReport) -> Result<(
         eprintln!("downloading {}...", release.label());
         let downloaded_update = download_windows_update(&release)?;
         eprintln!("downloaded {}", release.label());
-        let previous = keep_previous_exe(&updated_exe)?;
+        // With the bin junction gone there is nothing to keep there: the installer
+        // puts it back, and the running release stays in the package store.
+        let previous = updated_exe
+            .exists()
+            .then(|| keep_previous_exe(&updated_exe))
+            .transpose()?;
         let installed =
             install_windows_update_with_installer(&release, &downloaded_update, options.json);
         if options.yes {
             if let Err(e) =
                 installed.and_then(|()| verify_installed_version(&updated_exe, release.label()))
             {
-                return Err(roll_back_update(&updated_exe, &previous, report, e));
+                return Err(match previous {
+                    Some(previous) => roll_back_update(&updated_exe, &previous, report, e),
+                    None => e,
+                });
             }
         } else {
             installed?;

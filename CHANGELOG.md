@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixed
+- On Windows, `h0x update` no longer stops with "failed to keep the current binary" when the `HyperOx\bin` folder is gone, for example after installing with `-InstallDir`. It installs the new version there.
+
 ## [0.9.18] - 2026-12-27
 
 Updates from the public download page, and the new name: Hyper-0x ADE.
