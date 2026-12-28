@@ -4396,6 +4396,81 @@ mod tests {
     }
 
     #[test]
+    fn windows_console_control_events_are_claimed_and_a_second_handler_is_refused() {
+        // The handler is process-wide and cannot be removed, so use a child.
+        const CHILD_ENV: &str = "H0X_TEST_CONSOLE_CONTROL_CHILD";
+        if std::env::var_os(CHILD_ENV).is_some() {
+            use std::sync::atomic::{AtomicBool, Ordering};
+            use windows_sys::Win32::System::Console::{
+                GenerateConsoleCtrlEvent, CTRL_BREAK_EVENT, CTRL_CLOSE_EVENT, CTRL_C_EVENT,
+                CTRL_LOGOFF_EVENT, CTRL_SHUTDOWN_EVENT,
+            };
+
+            let quit = Arc::new(AtomicBool::new(false));
+            super::quit_on_termination(quit.clone()).unwrap();
+
+            let refused = Arc::new(AtomicBool::new(false));
+            assert_eq!(
+                super::quit_on_termination(refused.clone())
+                    .unwrap_err()
+                    .kind(),
+                std::io::ErrorKind::AlreadyExists
+            );
+            let server_refused = refused.clone();
+            super::spawn_server_signal_monitor(move |_| {
+                server_refused.store(true, Ordering::Release);
+            });
+            assert!(!quit.load(Ordering::Acquire));
+
+            for event in [
+                CTRL_C_EVENT,
+                CTRL_BREAK_EVENT,
+                CTRL_CLOSE_EVENT,
+                CTRL_LOGOFF_EVENT,
+                CTRL_SHUTDOWN_EVENT,
+            ] {
+                assert_eq!(unsafe { super::console_ctrl(event) }, 1, "event {event}");
+                assert!(quit.swap(false, Ordering::AcqRel), "event {event}");
+            }
+
+            // Group 0 is every process on this console: it must be ours alone.
+            assert_eq!(console_process_ids(), [std::process::id()]);
+            assert_ne!(
+                unsafe { GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, 0) },
+                0,
+                "send Ctrl-Break: {}",
+                std::io::Error::last_os_error()
+            );
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while !quit.load(Ordering::Acquire) {
+                assert!(Instant::now() < deadline, "Ctrl-Break must set the flag");
+                thread::sleep(Duration::from_millis(10));
+            }
+            assert!(!refused.load(Ordering::Acquire));
+            return;
+        }
+
+        let mut child = Command::new(std::env::current_exe().unwrap());
+        child
+            .args([
+                "--exact",
+                "platform::windows::tests::windows_console_control_events_are_claimed_and_a_second_handler_is_refused",
+                "--nocapture",
+            ])
+            .env(CHILD_ENV, "1");
+        // Its own hidden console keeps Ctrl-Break away from the test runner.
+        super::configure_background_command_platform(&mut child);
+        let output = child.output().expect("run console control child");
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success() && stdout.contains("1 passed"),
+            "console control child failed: {}: {stdout}{}",
+            output.status,
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+
+    #[test]
     fn windows_environment_keys_use_unicode_case_insensitive_ordering() {
         assert_eq!(
             super::windows_environment_key_cmp("hérdr", "HÉRDR"),

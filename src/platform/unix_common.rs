@@ -697,6 +697,45 @@ mod tests {
     }
 
     #[test]
+    fn each_termination_signal_sets_the_quit_flag_even_when_repeated() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+
+        // Signals reach every handler in the process, so raise them in a child.
+        const CHILD_ENV: &str = "H0X_TEST_TERMINATION_SIGNAL_CHILD";
+        if std::env::var_os(CHILD_ENV).is_some() {
+            let quit = std::sync::Arc::new(AtomicBool::new(false));
+            quit_on_termination(quit.clone()).unwrap();
+            assert!(!quit.load(Ordering::Acquire));
+            for signal in [libc::SIGINT, libc::SIGTERM, libc::SIGHUP] {
+                // The second one arrives while the client is already quitting.
+                for _ in 0..2 {
+                    assert_eq!(unsafe { libc::raise(signal) }, 0);
+                    assert!(quit.load(Ordering::Acquire), "signal {signal}");
+                }
+                quit.store(false, Ordering::Release);
+            }
+            return;
+        }
+
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "platform::unix_common::tests::each_termination_signal_sets_the_quit_flag_even_when_repeated",
+                "--nocapture",
+            ])
+            .env(CHILD_ENV, "1")
+            .output()
+            .expect("run termination signal child");
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success() && stdout.contains("1 passed"),
+            "termination signal child failed: {}: {stdout}{}",
+            output.status,
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+
+    #[test]
     fn plugin_pane_pwd_defaults_to_cwd_without_overriding_explicit_env() {
         let cwd = Path::new("/plugin-cwd");
         let mut derived = vec![("OTHER".to_string(), "value".to_string())];
