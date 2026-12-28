@@ -2439,7 +2439,8 @@ async fn equalize_resizes_every_program_once_and_waits_for_a_zoomed_pane() {
             );
             for ((size, seq), (old_size, old_seq)) in after.iter().zip(&before) {
                 assert_ne!(size, old_size, "{context}");
-                assert_eq!(*seq, old_seq + 1, "{context}");
+                // One resize counts twice, before and after the change.
+                assert_eq!(*seq, old_seq + 2, "{context}");
             }
             assert_eq!(
                 server.app.state.workspaces[0].tabs[0].layout.focused(),

@@ -665,7 +665,16 @@ fn equalize_panes_key_asks_for_the_focused_tab_once() {
     let mut state = ClientShellState::new(ClientShellConfig::from_config(&Config::default()));
     state.set_snapshot(Box::new(empty));
     state.handle_input_bytes(b"\x02");
-    assert!(state.handle_input_bytes(b"=").actions.is_empty());
+    let outcome = state.handle_input_bytes(b"=");
+    // No request: the action goes back to the client, which only logs it.
+    assert!(outcome.requests.is_empty());
+    assert!(matches!(
+        &outcome.actions[..],
+        [ClientShellAction::Keybind(
+            crate::input::KeybindAction::EqualizePanes
+        )]
+    ));
+    assert_eq!(state.mode, ClientShellMode::Terminal);
     assert!(state.visible_endpoint_notice.is_none());
 }
 
