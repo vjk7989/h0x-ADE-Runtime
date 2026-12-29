@@ -176,15 +176,6 @@ impl std::fmt::Display for ServerQuitSignal {
 }
 
 #[cfg(not(unix))]
-pub(crate) fn spawn_server_signal_monitor(
-    on_quit: impl Fn(ServerQuitSignal) + Send + Sync + 'static,
-) {
-    if let Err(err) = ctrlc::set_handler(move || on_quit(ServerQuitSignal::ConsoleControl)) {
-        tracing::warn!(%err, "failed to install server stop handler");
-    }
-}
-
-#[cfg(not(unix))]
 pub(crate) fn ignore_server_hangup() {}
 
 #[cfg(not(any(unix, windows)))]
@@ -562,7 +553,8 @@ pub(crate) mod unix_image_files;
 #[cfg(unix)]
 pub(crate) use unix_common::{
     begin_cli_output, forward_remote_bridge_stdio, ignore_server_hangup,
-    local_stream_peer_description, spawn_server_signal_monitor, ChildPipe, RemoteBridgeWake,
+    local_stream_peer_description, quit_on_termination, spawn_server_signal_monitor, ChildPipe,
+    RemoteBridgeWake,
 };
 
 mod client_state;
