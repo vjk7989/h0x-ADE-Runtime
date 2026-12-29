@@ -660,6 +660,72 @@ fn keep_previous_exe(exe: &Path) -> Result<PathBuf, String> {
     Ok(previous)
 }
 
+/// Keeps a copy of the installed h0x, or `None` when there is no h0x.exe to copy.
+///
+/// `exe` is reached through the bin junction, which the installer moves, so the
+/// copy is made and remembered by its path in the release folder.
+#[cfg(windows)]
+fn keep_previous_windows_exe(exe: &Path) -> Result<Option<PathBuf>, String> {
+    let real = fs::canonicalize(exe)
+        .map(|real| strip_verbatim_prefix(&real))
+        .unwrap_or_else(|_| exe.to_path_buf());
+    match keep_previous_exe(&real) {
+        Ok(previous) => Ok(Some(previous)),
+        // ERROR_FILE_NOT_FOUND and ERROR_PATH_NOT_FOUND: the installer puts it back.
+        Err(_) if matches!(fs::metadata(exe), Err(e) if matches!(e.raw_os_error(), Some(2 | 3))) => {
+            Ok(None)
+        }
+        Err(e) => Err(e),
+    }
+}
+
+/// The error of a failed Windows install: puts the kept copy back after a `--yes`
+/// update, and says how to install again when h0x could not be put back.
+#[cfg(windows)]
+fn failed_windows_update(
+    exe: &Path,
+    previous: Option<&Path>,
+    yes: bool,
+    report: &mut UpdateReport,
+    error: String,
+) -> String {
+    let message = match previous {
+        Some(previous) if yes => {
+            let message = roll_back_update(exe, previous, report, error);
+            if report.rolled_back {
+                mark_new_release_incomplete(exe, previous);
+                return message;
+            }
+            message
+        }
+        Some(_) => return error,
+        None => error,
+    };
+    format!("{message}. To install h0x again, run: {WINDOWS_INSTALL_COMMAND}")
+}
+
+/// After a put-back the new release folder holds the old h0x.exe, and
+/// install.ps1 calls a folder complete without looking at the version, so it
+/// would never download that release again. It requires this notice file and
+/// h0x does not read it: renaming it makes the installer replace the folder.
+#[cfg(windows)]
+fn mark_new_release_incomplete(exe: &Path, previous: &Path) {
+    let folder = |path: &Path| path.parent().and_then(|dir| fs::canonicalize(dir).ok());
+    let (Some(active), Some(kept)) = (folder(exe), folder(previous)) else {
+        return;
+    };
+    // The installer failed before it moved the link: the old release is untouched.
+    if active == kept {
+        return;
+    }
+    let notice = active
+        .join("THIRD-PARTY-NOTICES")
+        .join("Microsoft.Windows.Console.ConPTY-NOTICE.md");
+    if let Err(e) = fs::rename(&notice, notice.with_extension("md.rolled-back")) {
+        tracing::warn!("failed to mark the rolled back release for reinstall: {e}");
+    }
+}
+
 /// Puts the kept binary back over `exe`.
 fn restore_previous_exe(exe: &Path, previous: &Path) -> Result<(), String> {
     // Unix can rename over a running binary.
@@ -787,6 +853,9 @@ impl UpdateReport {
         value
     }
 }
+
+#[cfg(windows)]
+const WINDOWS_INSTALL_COMMAND: &str = r#"powershell -ExecutionPolicy Bypass -c "irm https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest/download/install.ps1 | iex""#;
 
 pub(crate) const WINDOWS_INSTALLER: &str = include_str!("../distribution/install.ps1");
 
@@ -2239,25 +2308,21 @@ fn run_update(options: SelfUpdateOptions, report: &mut UpdateReport) -> Result<(
         eprintln!("downloading {}...", release.label());
         let downloaded_update = download_windows_update(&release)?;
         eprintln!("downloaded {}", release.label());
-        // With the bin junction gone there is nothing to keep there: the installer
-        // puts it back, and the running release stays in the package store.
-        let previous = updated_exe
-            .exists()
-            .then(|| keep_previous_exe(&updated_exe))
-            .transpose()?;
-        let installed =
+        let previous = keep_previous_windows_exe(&updated_exe)?;
+        let mut installed =
             install_windows_update_with_installer(&release, &downloaded_update, options.json);
         if options.yes {
-            if let Err(e) =
-                installed.and_then(|()| verify_installed_version(&updated_exe, release.label()))
-            {
-                return Err(match previous {
-                    Some(previous) => roll_back_update(&updated_exe, &previous, report, e),
-                    None => e,
-                });
-            }
-        } else {
-            installed?;
+            installed =
+                installed.and_then(|()| verify_installed_version(&updated_exe, release.label()));
+        }
+        if let Err(e) = installed {
+            return Err(failed_windows_update(
+                &updated_exe,
+                previous.as_deref(),
+                options.yes,
+                report,
+                e,
+            ));
         }
         report.updated = true;
         eprintln!("installed {}", release.label());
@@ -4699,9 +4764,10 @@ mod rollback_tests {
     #[cfg(windows)]
     mod windows_update_path {
         use super::super::{
-            install_windows_update_with_installer, keep_previous_exe, previous_exe_path,
-            resolve_windows_installed_h0x_exe, strip_verbatim_prefix, DownloadedWindowsUpdate,
-            ReleaseInfo, Version,
+            failed_windows_update, install_windows_update_with_installer, keep_previous_exe,
+            keep_previous_windows_exe, previous_exe_path, resolve_windows_installed_h0x_exe,
+            strip_verbatim_prefix, DownloadedWindowsUpdate, ReleaseInfo, UpdateReport, Version,
+            WINDOWS_INSTALLER,
         };
         use super::scratch_dir;
         use std::ffi::OsString;
@@ -4927,6 +4993,408 @@ mod rollback_tests {
             let err = run_fake_installer(&dir, "exit 7\r\n").unwrap_err();
             assert!(err.starts_with("Windows installer failed"), "{err}");
             let _ = fs::remove_dir_all(&dir);
+        }
+
+        /// Runs `step` with the installer's own functions.
+        fn run_installer_step(
+            dir: &Path,
+            step: &str,
+            link: &Path,
+            release: &Path,
+        ) -> std::process::Output {
+            let installer = dir.join("install.ps1");
+            let runner = dir.join("run.ps1");
+            fs::write(&installer, WINDOWS_INSTALLER).unwrap();
+            let load = r#"param([string]$Installer, [string]$Link, [string]$Release, [string]$Store)
+$ErrorActionPreference = "Stop"
+$ast = [System.Management.Automation.Language.Parser]::ParseFile($Installer, [ref]$null, [ref]$null)
+$ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true) |
+    ForEach-Object { . ([scriptblock]::Create($_.Extent.Text)) }
+"#;
+            fs::write(&runner, format!("{load}{step}\n")).unwrap();
+            std::process::Command::new("powershell")
+                .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
+                .arg(&runner)
+                .arg("-Installer")
+                .arg(&installer)
+                .arg("-Link")
+                .arg(link)
+                .arg("-Release")
+                .arg(release)
+                .arg("-Store")
+                .arg(dir.join("store"))
+                .env_remove("PSModulePath")
+                .output()
+                .unwrap()
+        }
+
+        /// Runs the installer's own step that points `link` at `release`.
+        fn point_bin_folder_at(dir: &Path, link: &Path, release: &Path) -> Result<(), String> {
+            let step = "Set-ManagedJunction -LinkPath $Link -TargetPath $Release \
+                -ManagedTargetPrefix $Store -AllowLegacyH0xBinMigration $true";
+            let output = run_installer_step(dir, step, link, release);
+            if output.status.success() {
+                Ok(())
+            } else {
+                Err(String::from_utf8_lossy(&output.stderr).into_owned())
+            }
+        }
+
+        fn link_folder(link: &Path, target: &Path) {
+            let made = std::process::Command::new("cmd")
+                .args(["/c", "mklink", "/J"])
+                .arg(link)
+                .arg(target)
+                .output()
+                .unwrap();
+            assert!(made.status.success(), "{made:?}");
+        }
+
+        /// The installed h0x of a scratch folder with spaces in its path: "old"
+        /// in the bin folder, a link into the package store when `linked`.
+        fn installed_h0x(dir: &Path, linked: bool) -> PathBuf {
+            let bin = dir.join("HyperOx").join("bin");
+            let (new, old) = (dir.join("store").join("new"), dir.join("store").join("old"));
+            fs::create_dir_all(&new).unwrap();
+            fs::create_dir_all(&old).unwrap();
+            fs::write(new.join("h0x.exe"), b"new").unwrap();
+            fs::create_dir_all(bin.parent().unwrap()).unwrap();
+            if linked {
+                link_folder(&bin, &old);
+            } else {
+                fs::create_dir(&bin).unwrap();
+            }
+            let exe = bin.join("h0x.exe");
+            fs::write(&exe, b"old").unwrap();
+            exe
+        }
+
+        /// The installer moves a folder link; without one the exe is replaced.
+        fn install_new_h0x(dir: &Path, exe: &Path, linked: bool) {
+            if linked {
+                let release = dir.join("store").join("new");
+                point_bin_folder_at(dir, exe.parent().unwrap(), &release).unwrap();
+            } else {
+                fs::write(exe, b"new").unwrap();
+            }
+            assert_eq!(fs::read(exe).unwrap(), b"new");
+        }
+
+        fn remove_scratch(dir: &Path) {
+            let _ = fs::remove_dir(dir.join("HyperOx").join("bin"));
+            let _ = fs::remove_dir_all(dir);
+        }
+
+        #[test]
+        fn kept_h0x_survives_the_install_and_is_put_back() {
+            for linked in [true, false] {
+                let dir = scratch_dir("put back");
+                let exe = installed_h0x(&dir, linked);
+                let previous = keep_previous_windows_exe(&exe).unwrap().expect("copy");
+                let beside = if linked {
+                    dir.join("store").join("old").join("h0x.exe")
+                } else {
+                    exe.clone()
+                };
+                assert_eq!(
+                    fs::canonicalize(&previous).unwrap(),
+                    fs::canonicalize(previous_exe_path(&beside)).unwrap()
+                );
+                install_new_h0x(&dir, &exe, linked);
+                assert_eq!(fs::read(&previous).unwrap(), b"old", "linked={linked}");
+
+                // Without --yes the new h0x stays and the error is not changed.
+                let mut report = UpdateReport::new();
+                let error = "check failed".to_string();
+                let message =
+                    failed_windows_update(&exe, Some(&previous), false, &mut report, error.clone());
+                assert_eq!(message, error);
+                assert_eq!(report, UpdateReport::new());
+                assert_eq!(fs::read(&exe).unwrap(), b"new", "linked={linked}");
+
+                let message =
+                    failed_windows_update(&exe, Some(&previous), true, &mut report, error);
+                assert_eq!(
+                    message,
+                    format!("check failed; rolled back to {}", report.from)
+                );
+                assert!(report.rolled_back && !report.updated);
+                assert_eq!(fs::read(&exe).unwrap(), b"old", "linked={linked}");
+                remove_scratch(&dir);
+            }
+        }
+
+        #[test]
+        fn failed_put_back_is_told_and_keeps_the_new_h0x() {
+            use std::os::windows::fs::OpenOptionsExt;
+
+            for linked in [true, false] {
+                for case in ["copy is gone", "copy in use", "new h0x in use"] {
+                    let dir = scratch_dir(case);
+                    let exe = installed_h0x(&dir, linked);
+                    let previous = keep_previous_windows_exe(&exe).unwrap().expect("copy");
+                    install_new_h0x(&dir, &exe, linked);
+                    let locked = match case {
+                        "copy in use" => Some(&previous),
+                        "new h0x in use" => Some(&exe),
+                        _ => {
+                            fs::remove_file(&previous).unwrap();
+                            None
+                        }
+                    };
+                    let lock = locked.map(|path| {
+                        let mut options = fs::OpenOptions::new();
+                        options.read(true).share_mode(0).open(path).unwrap()
+                    });
+
+                    let mut report = UpdateReport::new();
+                    let message = failed_windows_update(
+                        &exe,
+                        Some(&previous),
+                        true,
+                        &mut report,
+                        "check failed".into(),
+                    );
+                    drop(lock);
+
+                    let expected = format!(
+                        "check failed; rollback failed: failed to restore {}: ",
+                        previous.display()
+                    );
+                    assert!(message.starts_with(&expected), "{case}: {message}");
+                    let command = format!(
+                        ". To install h0x again, run: {}",
+                        super::super::WINDOWS_INSTALL_COMMAND
+                    );
+                    assert!(message.ends_with(&command), "{case}: {message}");
+                    assert_eq!(report, UpdateReport::new(), "{case}");
+                    assert_eq!(fs::read(&exe).unwrap(), b"new", "{case}");
+                    let leftovers = fs::read_dir(exe.parent().unwrap())
+                        .unwrap()
+                        .filter(|entry| {
+                            let name = entry.as_ref().unwrap().file_name();
+                            name.to_string_lossy().contains(".failed-")
+                        })
+                        .count();
+                    assert_eq!(leftovers, 0, "{case}");
+                    remove_scratch(&dir);
+                }
+            }
+        }
+
+        #[test]
+        fn only_a_put_back_into_the_moved_folder_renames_the_notice() {
+            const NOTICE: &str = "THIRD-PARTY-NOTICES/Microsoft.Windows.Console.ConPTY-NOTICE.md";
+            // case, linked, link moved, notice in the folder, notice and mark afterwards
+            for (case, linked, moved, shipped, notice, mark) in [
+                ("moved folder", true, true, true, None, Some("new")),
+                ("already marked", true, true, true, None, Some("new")),
+                ("no notice", true, true, false, None, None),
+                ("copy is gone", true, true, true, Some("new"), None),
+                ("link not moved", true, false, true, Some("new"), None),
+                ("no link", false, false, true, Some("new"), None),
+            ] {
+                let dir = scratch_dir(case);
+                let exe = installed_h0x(&dir, linked);
+                let previous = keep_previous_windows_exe(&exe).unwrap().expect("copy");
+                if moved {
+                    install_new_h0x(&dir, &exe, linked);
+                } else {
+                    fs::write(&exe, b"new").unwrap();
+                }
+                let old_notice = dir.join("store").join("old").join(NOTICE);
+                fs::create_dir_all(old_notice.parent().unwrap()).unwrap();
+                fs::write(&old_notice, "old").unwrap();
+                let active_notice = exe.with_file_name(NOTICE);
+                let active_mark = exe.with_file_name(format!("{NOTICE}.rolled-back"));
+                fs::create_dir_all(active_notice.parent().unwrap()).unwrap();
+                if shipped {
+                    fs::write(&active_notice, "new").unwrap();
+                }
+                if case == "already marked" {
+                    fs::write(&active_mark, "earlier").unwrap();
+                }
+                if case == "copy is gone" {
+                    fs::remove_file(&previous).unwrap();
+                }
+
+                let mut report = UpdateReport::new();
+                let error = "check failed".to_string();
+                failed_windows_update(&exe, Some(&previous), true, &mut report, error);
+
+                assert_eq!(report.rolled_back, case != "copy is gone", "{case}");
+                let read = |path: &Path| fs::read_to_string(path).ok();
+                assert_eq!(read(&active_notice).as_deref(), notice, "{case}");
+                assert_eq!(read(&active_mark).as_deref(), mark, "{case}");
+                if moved {
+                    assert_eq!(read(&old_notice).as_deref(), Some("old"), "{case}");
+                }
+                remove_scratch(&dir);
+            }
+        }
+
+        #[test]
+        fn installer_unpacks_the_same_version_again_after_a_put_back() {
+            use sha2::{Digest, Sha256};
+
+            let dir = scratch_dir("same version again");
+            let exe = installed_h0x(&dir, true);
+            let release = dir.join("store").join("new");
+            let digest = format!("{:x}", Sha256::digest(b"conpty"));
+            for file in [
+                "conpty/conpty.dll",
+                "conpty/x64/OpenConsole.exe",
+                "conpty/arm64/OpenConsole.exe",
+                "THIRD-PARTY-NOTICES/Microsoft.Windows.Console.ConPTY-LICENSE.txt",
+                "THIRD-PARTY-NOTICES/Microsoft.Windows.Console.ConPTY-NOTICE.md",
+            ] {
+                let path = release.join(file);
+                fs::create_dir_all(path.parent().unwrap()).unwrap();
+                fs::write(path, b"conpty").unwrap();
+            }
+            let marker = serde_json::json!({
+                "schema_version": 1,
+                "package": "Microsoft.Windows.Console.ConPTY",
+                "version": "1.0.0",
+                "architecture": "x86_64",
+                "files": {
+                    "conpty/conpty.dll": digest,
+                    "conpty/x64/OpenConsole.exe": digest,
+                    "conpty/arm64/OpenConsole.exe": digest,
+                },
+            });
+            fs::write(release.join("conpty/h0x-conpty.json"), marker.to_string()).unwrap();
+            // 0: the installer keeps the folder, 3: it unpacks the release again.
+            let complete = || {
+                let step = "if (Test-H0xReleaseComplete -ReleaseDir $Release -Format zip) \
+                    { exit 0 } else { exit 3 }";
+                let output = run_installer_step(&dir, step, exe.parent().unwrap(), &release);
+                eprintln!("{}", String::from_utf8_lossy(&output.stderr));
+                output.status.code()
+            };
+
+            let previous = keep_previous_windows_exe(&exe).unwrap().expect("copy");
+            install_new_h0x(&dir, &exe, true);
+            assert_eq!(complete(), Some(0));
+
+            let mut report = UpdateReport::new();
+            let error = "check failed".to_string();
+            failed_windows_update(&exe, Some(&previous), true, &mut report, error);
+            assert!(report.rolled_back);
+            assert_eq!(fs::read(release.join("h0x.exe")).unwrap(), b"old");
+            assert_eq!(complete(), Some(3));
+            remove_scratch(&dir);
+        }
+
+        #[test]
+        fn installer_puts_h0x_back_when_the_exe_or_its_folder_link_is_missing() {
+            for case in [
+                "missing folder",
+                "missing parent folder",
+                "dangling link",
+                "link without h0x",
+                "empty folder",
+            ] {
+                let dir = scratch_dir(case);
+                let (new, old) = (dir.join("store/new"), dir.join("store/old"));
+                let bin = dir.join("HyperOx").join("bin");
+                fs::create_dir_all(&new).unwrap();
+                fs::create_dir_all(&old).unwrap();
+                fs::write(new.join("h0x.exe"), b"new").unwrap();
+                match case {
+                    "missing parent folder" => {}
+                    "empty folder" => fs::create_dir_all(&bin).unwrap(),
+                    _ => fs::create_dir_all(bin.parent().unwrap()).unwrap(),
+                }
+                if case.contains("link") {
+                    link_folder(&bin, &dir.join("store").join("old"));
+                }
+                if case == "dangling link" {
+                    fs::remove_dir(&old).unwrap();
+                }
+
+                // Nothing to keep does not stop the update.
+                let exe = bin.join("h0x.exe");
+                assert_eq!(keep_previous_windows_exe(&exe), Ok(None), "{case}");
+
+                // If the installer fails now, the message says how to go on.
+                for yes in [true, false] {
+                    let mut report = UpdateReport::new();
+                    let message = failed_windows_update(
+                        &exe,
+                        None,
+                        yes,
+                        &mut report,
+                        "installer failed".into(),
+                    );
+                    assert!(
+                        message.starts_with(
+                            "installer failed. To install h0x again, run: powershell "
+                        ),
+                        "{message}"
+                    );
+                    assert!(
+                        message.contains(
+                            "https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases/latest/download/install.ps1"
+                        ),
+                        "{message}"
+                    );
+                    assert_eq!(report, UpdateReport::new());
+                }
+
+                let installed = point_bin_folder_at(&dir, &bin, &dir.join("store").join("new"));
+                assert_eq!(installed, Ok(()), "{case}");
+                assert_eq!(fs::read(&exe).unwrap(), b"new", "{case}");
+                remove_scratch(&dir);
+            }
+        }
+
+        #[test]
+        fn copy_that_fails_for_another_reason_is_an_error_and_leaves_h0x_alone() {
+            use std::os::windows::fs::OpenOptionsExt;
+
+            for case in [
+                "folder in the way",
+                "h0x.exe is a folder",
+                "h0x.exe in use",
+                "older copy in use",
+            ] {
+                let dir = scratch_dir(case);
+                let exe = dir.join("h0x.exe");
+                let mut lock = None;
+                if case == "h0x.exe is a folder" {
+                    fs::create_dir(&exe).unwrap();
+                } else {
+                    fs::write(&exe, b"current").unwrap();
+                }
+                if case == "folder in the way" {
+                    fs::create_dir(previous_exe_path(&exe)).unwrap();
+                }
+                if case.ends_with("in use") {
+                    let previous = previous_exe_path(&exe);
+                    fs::write(&previous, b"older").unwrap();
+                    let path = if case == "h0x.exe in use" {
+                        &exe
+                    } else {
+                        &previous
+                    };
+                    let mut options = fs::OpenOptions::new();
+                    lock = Some(options.read(true).share_mode(0).open(path).unwrap());
+                }
+
+                // It is there, so the update must not go on without a copy.
+                let err = keep_previous_windows_exe(&exe).unwrap_err();
+                assert!(
+                    err.starts_with("failed to keep the current binary as "),
+                    "{case}: {err}"
+                );
+                assert!(err.contains("h0x.previous.exe"), "{case}: {err}");
+                drop(lock);
+                if case != "h0x.exe is a folder" {
+                    assert_eq!(fs::read(&exe).unwrap(), b"current", "{case}");
+                }
+                let _ = fs::remove_dir_all(&dir);
+            }
         }
     }
 }

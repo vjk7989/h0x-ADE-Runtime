@@ -4,6 +4,8 @@
 
 ### Fixed
 - On Windows, `h0x update` no longer stops with "failed to keep the current binary" when the `HyperOx\bin` folder is gone, for example after installing with `-InstallDir`. It installs the new version there.
+- On Windows, `h0x update --yes` can now put the old h0x back when the new one fails its version check, and a later update downloads that version again.
+- On Windows, when an update fails and h0x could not be kept or put back, the message now gives the command that installs h0x again.
 
 ## [0.9.18] - 2026-12-27
 
