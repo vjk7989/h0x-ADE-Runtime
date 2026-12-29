@@ -1,0 +1,78 @@
+# Throwaway: installs and updates the published release on fresh runners. Never merged.
+name: published
+on:
+  push:
+    branches: [ci/published-0.9.19]
+permissions:
+  contents: read
+env:
+  OLD: 0.9.18
+  NEW: 0.9.19
+  REL: https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases
+jobs:
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-22.04-arm, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - name: Fresh install, as the README says
+        run: |
+          export HOME="$(mktemp -d)"; cd "$HOME"
+          curl -fsSL $REL/latest/download/install.sh | sh
+          v="$("$HOME/.local/bin/h0x" --version)"; echo "FRESH: $v"; case "$v" in *"$NEW"*) ;; *) exit 1;; esac
+          "$HOME/.local/bin/h0x" update --yes; echo "AGAIN: exit $?"
+      - name: Update from the version before
+        if: always()
+        run: |
+          export HOME="$(mktemp -d)"; cd "$HOME"; mkdir -p .local/bin; h="$HOME/.local/bin/h0x"
+          case "$(uname -s)" in Linux) o=linux;; *) o=macos;; esac
+          case "$(uname -m)" in x86_64) a=x86_64;; *) a=aarch64;; esac
+          curl -fsSL -o "$h" "$REL/download/v$OLD/h0x-$o-$a"; chmod +x "$h"
+          v="$("$h" --version)"; echo "BEFORE: $v"; case "$v" in *"$OLD"*) ;; *) exit 1;; esac
+          "$h" update --yes; echo "UPDATE: exit $?"
+          v="$("$h" --version)"; echo "AFTER: $v"; case "$v" in *"$NEW"*) ;; *) exit 1;; esac
+      - name: Installer over the version before
+        if: always()
+        run: |
+          export HOME="$(mktemp -d)"; cd "$HOME"; mkdir -p .local/bin; h="$HOME/.local/bin/h0x"
+          case "$(uname -s)" in Linux) o=linux;; *) o=macos;; esac
+          case "$(uname -m)" in x86_64) a=x86_64;; *) a=aarch64;; esac
+          curl -fsSL -o "$h" "$REL/download/v$OLD/h0x-$o-$a"; chmod +x "$h"
+          curl -fsSL $REL/latest/download/install.sh | sh
+          v="$("$h" --version)"; echo "OVER: $v"; case "$v" in *"$NEW"*) ;; *) exit 1;; esac
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [fresh, update, over, own-folder]
+    runs-on: windows-2022
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: ${{ matrix.case }}
+        env:
+          CASE: ${{ matrix.case }}
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\HyperOx\bin\h0x.exe'
+          function Install-Latest { powershell -ExecutionPolicy Bypass -c "irm $env:REL/latest/download/install.ps1 | iex" }
+          function Test-Version($label, $want) {
+            $v = (& $exe --version | Out-String).Trim(); Write-Host "${label}: $v"
+            if ($v -notlike "*$want*") { throw "$label is not $want" }
+          }
+          if ($env:CASE -ne 'fresh') {
+            if ($env:CASE -eq 'own-folder') { $env:H0X_INSTALL_DIR = 'C:\my tools\h0x'; $exe = 'C:\my tools\h0x\h0x.exe' }
+            $env:H0X_MANIFEST_URL = "$env:REL/download/v$env:OLD/latest.json"
+            powershell -ExecutionPolicy Bypass -c "irm $env:REL/download/v$env:OLD/install.ps1 | iex"
+            Remove-Item Env:H0X_MANIFEST_URL
+            Test-Version 'BEFORE' $env:OLD
+          }
+          if ($env:CASE -in 'fresh', 'over') { Install-Latest; Test-Version 'INSTALLED' $env:NEW }
+          & $exe update --yes; Write-Host "UPDATE: exit $LASTEXITCODE"
+          Test-Version 'AFTER' $env:NEW
+          exit 0
