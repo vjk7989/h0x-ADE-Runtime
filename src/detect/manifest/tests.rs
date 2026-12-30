@@ -905,3 +905,176 @@ contains = ["active"]
 "#;
     assert!(parse_manifest(manifest).is_err());
 }
+
+#[test]
+fn claude_prompts_waiting_for_the_user_are_blocked() {
+    with_manifest_dirs("claude-prompts", || {
+        let state = |screen: &str| explain(Agent::Claude, screen).state;
+        let asked = "  Do you want to create hello.txt?\n  ❯ 1. Yes\n    2. No\n  Esc to cancel";
+        let waiting = "✻ Waiting for 1 background agent to finish";
+        for prompt in [
+            format!("{waiting}\n───\n{asked}\n─── my-session ──"),
+            "↑/↓ to navigate · space to toggle · esc to cancel".to_string(),
+            "↑/↓ to navigate · space to toggle · esc to cancel\n─── name ──".to_string(),
+            "Enter to select · Esc to cancel\n─── name ──".to_string(),
+            "↑/↓ to navigate · Enter to select · Tab to switch · Esc to\ncancel │ pane\n\n─── name ──"
+                .to_string(),
+        ] {
+            assert_eq!(state(&prompt), AgentState::Blocked, "{prompt}");
+        }
+        let busy = |screen: &str| {
+            explain_with_input(
+                Agent::Claude,
+                DetectionInput {
+                    screen,
+                    osc_title: "\u{2802} task",
+                    osc_progress: "",
+                },
+            )
+            .state
+        };
+        assert_eq!(
+            busy("Enter to confirm · Esc to cancel"),
+            AgentState::Blocked
+        );
+        assert_eq!(busy("───\n❯ \n───"), AgentState::Working);
+        assert_eq!(state("───\n❯ \n───"), AgentState::Idle);
+        assert_eq!(
+            state(&format!("{waiting}\n───\n❯ \n───")),
+            AgentState::Working
+        );
+    });
+}
+
+const CLAUDE_BUSY_TITLE: &str = "\u{2802} task";
+
+/// The screens whose state is not `expected`, with the state they got.
+fn claude_mismatches(
+    name: &str,
+    osc_title: &str,
+    expected: AgentState,
+    screens: &[&str],
+) -> Vec<(String, AgentState)> {
+    with_manifest_dirs(name, || {
+        screens
+            .iter()
+            .map(|&screen| {
+                let input = DetectionInput {
+                    screen,
+                    osc_title,
+                    osc_progress: "",
+                };
+                let state = explain_with_input(Agent::Claude, input).state;
+                (screen.to_string(), state)
+            })
+            .filter(|(_, state)| *state != expected)
+            .collect()
+    })
+}
+
+#[test]
+fn claude_questions_are_blocked_under_a_busy_title() {
+    let wrong = claude_mismatches(
+        "claude-busy-questions",
+        CLAUDE_BUSY_TITLE,
+        AgentState::Blocked,
+        &[
+            "───\n Bash command\n   cargo test\n Do you want to proceed?\n ❯ 1. Yes\n   2. No\n\n Esc to cancel · Tab to amend",
+            "───\n Do you want to proceed?\n   1. Yes\n   2. Yes, and don't ask again\n ❯ 3. No\n\n Esc to cancel",
+            "───\n Do you want to overwrite C:\\work\\my app\\a.txt?\n ❯ 1. Yes\n   2. No\n\n Esc to cancel",
+            "───\n Do you want to make this edit to a.rs?\n ❯ 1. Yes\n   2. No\n\n Esc to cancel",
+            "───\n Which one?\n ❯ 1. A\n   2. B\n\nEnter to select · ↑/↓ to navigate · Esc to cancel",
+            "───\n Which ones?\n ❯ [ ] A\n   [x] B\n\nspace to\ntoggle · esc\nto cancel",
+            "✻ Waiting for 2 background agents to finish\n───\n Which one?\n ❯ 1. A\n\nEnter to select · Esc to cancel",
+            "Enter to select · Esc to cancel\n─── name ──\n  5 tasks (2 done, 1 in progress, 2 open)\n  ◼ one\n  ◻ two\n   … +1 pending, 2 completed",
+        ],
+    );
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
+fn claude_permission_prompt_with_a_wrapped_footer_is_blocked_under_a_busy_title() {
+    let wrong = claude_mismatches(
+        "claude-wrapped-permission",
+        CLAUDE_BUSY_TITLE,
+        AgentState::Blocked,
+        &["───\n Do you want to proceed?\n ❯ 1. Yes\n   2. No\n\n Esc to\n cancel · Tab\n to amend"],
+    );
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
+fn claude_fetch_and_plan_prompts_are_blocked_under_a_busy_title() {
+    let wrong = claude_mismatches(
+        "claude-fetch-plan",
+        CLAUDE_BUSY_TITLE,
+        AgentState::Blocked,
+        &[
+            "───\n Fetch\n Do you want to allow Claude to fetch this content?\n ❯ 1. Yes\n   2. No\n\n Esc to cancel",
+            "───\n Ready to code?\n Would you like to proceed?\n ❯ 1. Yes, and auto-accept edits\n   2. No, keep planning\n\n Esc to cancel",
+        ],
+    );
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
+fn claude_output_quoting_a_prompt_does_not_block_a_working_turn() {
+    let wrong = claude_mismatches(
+        "claude-quotes-working",
+        CLAUDE_BUSY_TITLE,
+        AgentState::Working,
+        &[
+            "",
+            "● The dialog says:\n  Do you want to proceed?\n  ❯ 1. Yes\n    2. No\n  Esc to cancel\n\n✻ Thinking… (3s · esc to interrupt)\n───\n❯ \n───\n  ? for shortcuts",
+            "● Enter to select · ↑/↓ to navigate · Esc to cancel\n───\n❯ \n───\n  ? for shortcuts",
+            "● Enter to confirm · Esc to cancel\n───\n❯ \n─── name ──",
+        ],
+    );
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
+fn claude_output_quoting_a_workflow_or_mcp_dialog_does_not_block_a_working_turn() {
+    let wrong = claude_mismatches(
+        "claude-quotes-dialogs",
+        CLAUDE_BUSY_TITLE,
+        AgentState::Working,
+        &[
+            "● The dialog asks \"Run a dynamic workflow?\" and Esc to cancel closes it.\n───\n❯ \n───\n  ? for shortcuts",
+            "● The dialog looks like this:\n  MCP server \"demo\" requests your input\n  Accept  Decline\n  Esc to cancel\n───\n❯ \n───\n  ? for shortcuts",
+        ],
+    );
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
+fn claude_draft_quoting_a_prompt_does_not_block_a_working_turn() {
+    let wrong = claude_mismatches(
+        "claude-quotes-draft",
+        CLAUDE_BUSY_TITLE,
+        AgentState::Working,
+        &[
+            "───\n❯ why does it say enter to confirm and esc to cancel?\n───\n  ? for shortcuts",
+            "───\n❯ why did it ask this:\n  Do you want to proceed?\n  1. Yes\n  2. No\n  Esc to cancel\n───\n  ? for shortcuts",
+        ],
+    );
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
+fn claude_idle_screens_quoting_a_prompt_stay_idle() {
+    let wrong = claude_mismatches(
+        "claude-quotes-idle",
+        "",
+        AgentState::Idle,
+        &[
+            "",
+            "● It asked: Do you want to proceed?\n  1. Yes\n  2. No\n  Esc to cancel\n───\n❯ \n───\n  ? for shortcuts",
+            "───\n❯ do you want to create a file? yes\n───\n  ? for shortcuts",
+            "───\n❯ is it space to toggle or esc to cancel?\n───\n  ? for shortcuts",
+            // Output after the name divider is newer than the footer above it.
+            "Enter to select · Esc to cancel\n─── name ──\n● All done",
+        ],
+    );
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
