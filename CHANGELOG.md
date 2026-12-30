@@ -2,8 +2,20 @@
 
 ## Unreleased
 
+## [0.9.20] - 2026-12-30
+
+Equal panes with one shortcut, and settings files that stay valid.
+
+### Added
+- `prefix+=` makes the panes of a tab the same size. Programs can do the same with `layout.equalize`.
+- About 0.6 seconds after the prefix key, a small list shows the keys that can follow it. Set `ui.key_hints = false` to turn it off.
+
 ### Fixed
 - h0x no longer crashes when a terminal that does not reflow its lines, such as one running a full-screen app, gets wider.
+- Saving a setting no longer breaks a settings file that uses nested lists or less common spellings, and resetting shortcuts keeps the file's line endings.
+- Claude Code shows as waiting when it asks you something, also while its title still says it is working.
+
+### Security
 - On Linux, one message from another program can no longer cut h0x off from D-Bus or use up its memory (RUSTSEC-2026-0740).
 
 ## [0.9.19] - 2026-12-29
