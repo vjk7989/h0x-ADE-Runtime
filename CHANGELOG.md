@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixed
+- h0x no longer crashes when a terminal that does not reflow its lines, such as one running a full-screen app, gets wider.
+
 ## [0.9.19] - 2026-12-29
 
 Safer updates on Windows, and fewer third-party libraries.
