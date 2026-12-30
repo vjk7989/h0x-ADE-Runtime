@@ -1661,6 +1661,18 @@ fn client_restores_terminal_on_sighup() {
     });
 }
 
+/// A second signal during the graceful quit must not cut the teardown short.
+#[test]
+fn client_restores_terminal_on_sigterm_followed_by_sigint() {
+    assert_client_restores_terminal(|_server, client| {
+        let pid = client.child.process_id().expect("thin client pid") as libc::pid_t;
+        unsafe {
+            libc::kill(pid, libc::SIGTERM);
+            libc::kill(pid, libc::SIGINT);
+        }
+    });
+}
+
 fn read_until_client_attaches(client: &SpawnedH0x) -> String {
     let master = client._master.as_ref().expect("thin client master");
     let fd = master.as_raw_fd().expect("thin client PTY file descriptor");

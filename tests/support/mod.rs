@@ -575,10 +575,16 @@ fn ensure_cleanup_hooks() {
             previous_hook(panic_info);
         }));
 
-        let _ = ctrlc::set_handler(|| {
-            cleanup_registered_h0x_pids();
-            std::process::exit(130);
-        });
+        if let Ok(mut signals) =
+            signal_hook::iterator::Signals::new([libc::SIGINT, libc::SIGTERM, libc::SIGHUP])
+        {
+            thread::spawn(move || {
+                if signals.forever().next().is_some() {
+                    cleanup_registered_h0x_pids();
+                    std::process::exit(130);
+                }
+            });
+        }
 
         unsafe {
             libc::atexit(run_atexit_cleanup);

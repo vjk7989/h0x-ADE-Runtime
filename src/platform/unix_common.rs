@@ -363,6 +363,17 @@ pub(crate) fn ignore_server_hangup() {
     }
 }
 
+/// Sets `quit` on SIGINT, SIGTERM and SIGHUP, so a signalled client still
+/// restores its terminal.
+pub(crate) fn quit_on_termination(
+    quit: std::sync::Arc<std::sync::atomic::AtomicBool>,
+) -> std::io::Result<()> {
+    for signal in [libc::SIGINT, libc::SIGTERM, libc::SIGHUP] {
+        signal_hook::flag::register(signal, quit.clone())?;
+    }
+    Ok(())
+}
+
 /// Routes SIGINT and SIGTERM to `on_quit`, and logs SIGHUP without stopping.
 pub(crate) fn spawn_server_signal_monitor(
     on_quit: impl Fn(super::ServerQuitSignal) + Send + Sync + 'static,
@@ -683,6 +694,45 @@ mod tests {
                 .unwrap();
             assert_eq!(signal, Some(super::super::ServerQuitSignal::Terminate));
         });
+    }
+
+    #[test]
+    fn each_termination_signal_sets_the_quit_flag_even_when_repeated() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+
+        // Signals reach every handler in the process, so raise them in a child.
+        const CHILD_ENV: &str = "H0X_TEST_TERMINATION_SIGNAL_CHILD";
+        if std::env::var_os(CHILD_ENV).is_some() {
+            let quit = std::sync::Arc::new(AtomicBool::new(false));
+            quit_on_termination(quit.clone()).unwrap();
+            assert!(!quit.load(Ordering::Acquire));
+            for signal in [libc::SIGINT, libc::SIGTERM, libc::SIGHUP] {
+                // The second one arrives while the client is already quitting.
+                for _ in 0..2 {
+                    assert_eq!(unsafe { libc::raise(signal) }, 0);
+                    assert!(quit.load(Ordering::Acquire), "signal {signal}");
+                }
+                quit.store(false, Ordering::Release);
+            }
+            return;
+        }
+
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "platform::unix_common::tests::each_termination_signal_sets_the_quit_flag_even_when_repeated",
+                "--nocapture",
+            ])
+            .env(CHILD_ENV, "1")
+            .output()
+            .expect("run termination signal child");
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success() && stdout.contains("1 passed"),
+            "termination signal child failed: {}: {stdout}{}",
+            output.status,
+            String::from_utf8_lossy(&output.stderr)
+        );
     }
 
     #[test]

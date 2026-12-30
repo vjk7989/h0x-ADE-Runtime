@@ -1,12 +1,18 @@
-# cargo deny check advisories: CI fails on a dependency with a RustSec
-# security advisory. Unmaintained crates are reported as warnings.
+# cargo deny check advisories sources: CI fails on a dependency with a RustSec
+# security advisory, on a yanked version and on a crate from anywhere but
+# crates.io. Of the unmaintained crates, only our direct dependencies fail.
 
 [graph]
 all-features = true
 
 [advisories]
 unmaintained = "workspace"
+yanked = "deny"
 # bincode 2.0.1: the maintainers ceased development; 1.3.3 and 2.0.1 are
 # considered complete. It encodes our wire protocol, so replacing it is a
 # protocol change, not a dependency bump.
 ignore = ["RUSTSEC-2025-0141"]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

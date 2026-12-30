@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### Fixed
+- h0x no longer crashes when a terminal that does not reflow its lines, such as one running a full-screen app, gets wider.
+- On Linux, one message from another program can no longer cut h0x off from D-Bus or use up its memory (RUSTSEC-2026-0740).
+
+## [0.9.19] - 2026-12-29
+
+Safer updates on Windows, and fewer third-party libraries.
+
+### Changed
+- h0x uses fewer third-party libraries.
+
+### Fixed
+- On Windows, `h0x update` no longer stops with "failed to keep the current binary" when the `HyperOx\bin` folder is gone, for example after installing with `-InstallDir`. It installs the new version there.
+- On Windows, `h0x update --yes` can now put the old h0x back when the new one fails its version check, and a later update downloads that version again.
+- On Windows, when an update fails and h0x could not be kept or put back, the message now gives the command that installs h0x again.
+
+### Security
+- zbus 6.9.0 (RUSTSEC-2026-0724).
+
 ## [0.9.18] - 2026-12-27
 
 Updates from the public download page, and the new name: Hyper-0x ADE.
