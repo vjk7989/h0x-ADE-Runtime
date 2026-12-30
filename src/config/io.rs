@@ -568,30 +568,20 @@ fn load_live_section<T>(
 }
 
 pub(crate) fn upsert_top_level_bool(content: &str, key: &str, value: bool) -> String {
-    let replacement = format!("{key} = {value}");
-    let mut lines: Vec<String> = content.lines().map(|line| line.to_string()).collect();
-    let mut in_section = false;
+    let mut statements = statements(content);
 
-    for line in &mut lines {
-        let trimmed = line.trim();
-        if trimmed.starts_with('[') && trimmed.ends_with(']') {
-            in_section = true;
-            continue;
-        }
-        if in_section {
-            continue;
-        }
-        if trimmed.starts_with(&format!("{key} ")) || trimmed.starts_with(&format!("{key}=")) {
-            *line = replacement.clone();
-            return lines.join("\n") + "\n";
+    for statement in statements
+        .iter_mut()
+        .take_while(|statement| toml_table_header_name(statement.trim()).is_none())
+    {
+        if assigned_key(statement).is_some_and(|name| key_path(name).eq([key])) {
+            replace_value(statement, &value.to_string());
+            return statements.concat();
         }
     }
 
-    if lines.is_empty() {
-        format!("{replacement}\n")
-    } else {
-        format!("{replacement}\n{}\n", lines.join("\n").trim_end())
-    }
+    let updated = format!("{key} = {value}{}{content}", line_ending(content));
+    unless_it_breaks(content, updated)
 }
 
 /// Write a key = value pair in a TOML section (creates section if missing).
@@ -604,35 +594,12 @@ pub fn upsert_section_bool(content: &str, section: &str, key: &str, value: bool)
 }
 
 pub fn remove_section_key(content: &str, section: &str, key: &str) -> String {
-    let header = format!("[{section}]");
-    let lines: Vec<&str> = content.lines().collect();
-    let mut result = Vec::new();
-    let mut i = 0;
-    let mut in_section = false;
-
-    while i < lines.len() {
-        let line = lines[i];
-        let trimmed = line.trim();
-
-        if trimmed.starts_with('[') && trimmed.ends_with(']') {
-            in_section = trimmed == header;
-            result.push(line.to_string());
-            i += 1;
-            continue;
-        }
-
-        if in_section
-            && (trimmed.starts_with(&format!("{key} ")) || trimmed.starts_with(&format!("{key}=")))
-        {
-            i += 1;
-            continue;
-        }
-
-        result.push(line.to_string());
-        i += 1;
+    let mut statements = statements(content);
+    let found = assignments_of(&statements, section, key);
+    for index in found.into_iter().rev() {
+        statements.remove(index);
     }
-
-    result.join("\n") + "\n"
+    statements.concat()
 }
 
 pub fn remove_keybinding_config_sections(content: &str) -> (String, bool) {
@@ -641,8 +608,8 @@ pub fn remove_keybinding_config_sections(content: &str) -> (String, bool) {
     let mut skipping_key_section = false;
     let mut in_table = false;
 
-    for line in content.lines() {
-        let trimmed = line.trim();
+    for statement in statements(content) {
+        let trimmed = statement.trim();
 
         if let Some(table_name) = toml_table_header_name(trimmed) {
             in_table = true;
@@ -656,17 +623,23 @@ pub fn remove_keybinding_config_sections(content: &str) -> (String, bool) {
             continue;
         }
 
-        result.push(line.to_string());
+        result.push(statement);
     }
 
-    let mut updated = result.join("\n");
-    if content.ends_with('\n') || !updated.is_empty() {
-        updated.push('\n');
-    }
-    (updated, removed)
+    (result.concat(), removed)
+}
+
+/// Splits a line into its TOML and its trailing `# comment`. A `#` inside a
+/// string leaves a prefix that does not parse, so it is passed over.
+fn split_comment(line: &str) -> (&str, &str) {
+    line.match_indices('#')
+        .map(|(at, _)| line.split_at(at))
+        .find(|(code, _)| toml::from_str::<toml::Table>(code).is_ok())
+        .unwrap_or((line, ""))
 }
 
 fn toml_table_header_name(trimmed: &str) -> Option<&str> {
+    let trimmed = split_comment(trimmed).0.trim_end();
     if let Some(name) = trimmed
         .strip_prefix("[[")
         .and_then(|value| value.strip_suffix("]]"))
@@ -687,64 +660,127 @@ fn is_top_level_keys_assignment(trimmed: &str) -> bool {
     trimmed.starts_with("keys ") || trimmed.starts_with("keys=") || trimmed.starts_with("keys.")
 }
 
-fn upsert_section_raw(content: &str, section: &str, key: &str, value: &str) -> String {
-    let header = format!("[{section}]");
-    let assignment = format!("{key} = {value}");
-    let lines: Vec<&str> = content.lines().collect();
-    let mut result = Vec::new();
-    let mut i = 0;
-    let mut found_section = false;
-    let mut inserted = false;
+/// The lines of `content`, each with its ending, except that the lines of a
+/// multi-line array or string stay together, so nothing inside one reads as a
+/// header or a key. In a file that does not parse, the rest is taken line by line.
+fn statements(content: &str) -> Vec<String> {
+    let mut statements = Vec::new();
+    let mut open = String::new();
+    for line in content.split_inclusive('\n') {
+        open.push_str(line);
+        if toml::from_str::<toml::Table>(&open).is_ok() {
+            statements.push(std::mem::take(&mut open));
+        }
+    }
+    statements.extend(open.split_inclusive('\n').map(str::to_string));
+    statements
+}
 
-    while i < lines.len() {
-        let line = lines[i];
-        let trimmed = line.trim();
+/// The parts of a dotted key or table name, without spaces or quotes.
+fn key_path(name: &str) -> impl Iterator<Item = &str> {
+    name.split('.')
+        .map(|part| part.trim().trim_matches(['"', '\'']))
+}
 
-        if trimmed == header {
-            found_section = true;
-            result.push(line.to_string());
-            i += 1;
+/// The key as written on the left of an assignment.
+fn assigned_key(statement: &str) -> Option<&str> {
+    let (key, _) = statement.split_once('=')?;
+    Some(key.trim()).filter(|key| !key.starts_with('#'))
+}
 
-            while i < lines.len() {
-                let current = lines[i];
-                let current_trimmed = current.trim();
-                if current_trimmed.starts_with('[') && current_trimmed.ends_with(']') {
-                    if !inserted {
-                        result.push(assignment.clone());
-                        inserted = true;
-                    }
-                    break;
-                }
+fn is_section_header(statement: &str, section: &str) -> bool {
+    let trimmed = statement.trim();
+    !trimmed.starts_with("[[")
+        && toml_table_header_name(trimmed).is_some_and(|name| key_path(name).eq(key_path(section)))
+}
 
-                if current_trimmed.starts_with(&format!("{key} "))
-                    || current_trimmed.starts_with(&format!("{key}="))
-                {
-                    result.push(assignment.clone());
-                    inserted = true;
-                } else {
-                    result.push(current.to_string());
-                }
-                i += 1;
+/// Where `section.key` is assigned, under its own header or as a dotted key.
+fn assignments_of(statements: &[String], section: &str, key: &str) -> Vec<usize> {
+    let mut table = Some(Vec::new());
+    let mut found = Vec::new();
+    for (index, statement) in statements.iter().enumerate() {
+        let trimmed = statement.trim();
+        if let Some(name) = toml_table_header_name(trimmed) {
+            table = (!trimmed.starts_with("[[")).then(|| key_path(name).collect::<Vec<_>>());
+        } else if let (Some(table), Some(name)) = (&table, assigned_key(statement)) {
+            let path = table.iter().copied().chain(key_path(name));
+            if path.eq(key_path(section).chain([key])) {
+                found.push(index);
             }
-
-            continue;
         }
+    }
+    found
+}
 
-        result.push(line.to_string());
-        i += 1;
+/// Puts `value` on an assignment, keeping its key, indent, comment and ending.
+fn replace_value(statement: &mut String, value: &str) {
+    let body = statement.trim_end_matches(['\r', '\n']);
+    let (code, comment) = split_comment(body);
+    let gap = &code[code.trim_end().len()..];
+    let key = body.split_once('=').map_or(body, |(key, _)| key.trim_end());
+    *statement = format!("{key} = {value}{gap}{comment}{}", &statement[body.len()..]);
+}
+
+fn line_ending(content: &str) -> &'static str {
+    if content.contains("\r\n") {
+        "\r\n"
+    } else {
+        "\n"
+    }
+}
+
+fn end_line(line: &mut String, eol: &str) {
+    if !line.ends_with('\n') {
+        line.push_str(eol);
+    }
+}
+
+/// Keeps the file as it was rather than saving one that no longer parses, which
+/// happens for a spelling these edits do not know, such as an inline table.
+fn unless_it_breaks(content: &str, updated: String) -> String {
+    let parses = |text: &str| toml::from_str::<toml::Table>(text).is_ok();
+    if parses(content) && !parses(&updated) {
+        tracing::warn!("setting not saved: edit the config file by hand");
+        return content.to_string();
+    }
+    updated
+}
+
+fn upsert_section_raw(content: &str, section: &str, key: &str, value: &str) -> String {
+    let mut statements = statements(content);
+    let found = assignments_of(&statements, section, key);
+    if !found.is_empty() {
+        for index in found {
+            replace_value(&mut statements[index], value);
+        }
+        return statements.concat();
     }
 
-    if !found_section {
-        if !result.is_empty() && !result.last().is_some_and(|line| line.trim().is_empty()) {
-            result.push(String::new());
+    let assignment = format!("{key} = {value}");
+    let eol = line_ending(content);
+    if let Some(header) = statements
+        .iter()
+        .position(|statement| is_section_header(statement, section))
+    {
+        let start = header + 1;
+        let end = statements[start..]
+            .iter()
+            .position(|statement| toml_table_header_name(statement.trim()).is_some())
+            .map_or(statements.len(), |offset| start + offset);
+        end_line(&mut statements[end - 1], eol);
+        statements.insert(end, format!("{assignment}{eol}"));
+    } else {
+        if let Some(last) = statements.last_mut() {
+            end_line(last, eol);
+            if !last.trim().is_empty() {
+                statements.push(eol.to_string());
+            }
         }
-        result.push(header);
-        result.push(assignment);
-    } else if !inserted {
-        result.push(assignment);
+        statements.push(format!("[{section}]{eol}"));
+        statements.push(format!("{assignment}{eol}"));
     }
 
-    result.join("\n") + "\n"
+    unless_it_breaks(content, statements.concat())
 }
 
 #[cfg(test)]
@@ -774,6 +810,150 @@ mod tests {
         assert!(!updated.contains("[ui.toast]\nenabled = true"));
         assert!(updated.contains("delivery = \"h0x\""));
         assert!(updated.contains("[ui.sound]\nenabled = true"));
+    }
+
+    #[test]
+    fn saving_under_a_commented_header_changes_only_the_value() {
+        let content = "[ ui.sound ] # my notes\r\nenabled = false # quiet\r\n[ui] # more\r\nx = 1";
+        let updated = upsert_section_bool(content, "ui.sound", "enabled", true);
+        assert_eq!(updated, content.replace("= false", "= true"));
+        assert_eq!(
+            upsert_section_bool(&updated, "ui.sound", "enabled", true),
+            updated
+        );
+        assert!(toml::from_str::<toml::Table>(&updated).is_ok());
+    }
+
+    #[test]
+    fn saving_a_section_value_keeps_every_other_byte() {
+        for (content, section, expected) in [
+            ("", "ui", "[ui]\nenabled = true\n"),
+            ("[ui]", "ui", "[ui]\nenabled = true\n"),
+            (
+                "a = 1\r\nb = 2",
+                "ui",
+                "a = 1\r\nb = 2\r\n\r\n[ui]\r\nenabled = true\r\n",
+            ),
+            (
+                "[ui] # see [docs] #2\r\nx = 1",
+                "ui",
+                "[ui] # see [docs] #2\r\nx = 1\r\nenabled = true\r\n",
+            ),
+            (
+                "[ui]\r\n\tenabled=false\t# a\n# enabled = false\r\nenabled_at = 1\n\n[theme]\nenabled = false",
+                "ui",
+                "[ui]\r\n\tenabled = true\t# a\n# enabled = false\r\nenabled_at = 1\n\n[theme]\nenabled = false",
+            ),
+            (
+                "[[keys.command]]\nkey = \"g\" # [ui]\n[ui.toast] # t\nenabled = false\n",
+                "ui",
+                "[[keys.command]]\nkey = \"g\" # [ui]\n[ui.toast] # t\nenabled = false\n\n[ui]\nenabled = true\n",
+            ),
+            (
+                "[ ui . toast ]\nenabled = false\n[ui]\nenabled = false\n",
+                "ui.toast",
+                "[ ui . toast ]\nenabled = true\n[ui]\nenabled = false\n",
+            ),
+            (
+                "[ui]\n\"a#b\" = 'C:\\tools#1\\x.exe' # [theme]\nenabled = false # \"quoted\" # twice\n",
+                "ui",
+                "[ui]\n\"a#b\" = 'C:\\tools#1\\x.exe' # [theme]\nenabled = true # \"quoted\" # twice\n",
+            ),
+        ] {
+            let updated = upsert_section_bool(content, section, "enabled", true);
+            assert_eq!(updated, expected);
+            assert!(toml::from_str::<toml::Table>(&updated).is_ok(), "{updated}");
+            assert_eq!(
+                upsert_section_bool(&updated, section, "enabled", true),
+                updated
+            );
+        }
+    }
+
+    #[test]
+    fn saving_a_value_with_a_quoted_hash_keeps_its_comment() {
+        let content = "[terminal]\ndefault_shell = 'C:\\a#1\\pwsh.exe' # mine\n";
+        assert_eq!(
+            upsert_section_value(content, "terminal", "default_shell", "'D:\\b#2\\pwsh.exe'"),
+            "[terminal]\ndefault_shell = 'D:\\b#2\\pwsh.exe' # mine\n"
+        );
+    }
+
+    #[test]
+    fn saving_a_top_level_value_ignores_the_same_key_in_a_section() {
+        for (content, expected) in [
+            ("", "onboarding = false\n"),
+            (
+                "  onboarding=true # x\r\na = 1\n[ui]",
+                "  onboarding = false # x\r\na = 1\n[ui]",
+            ),
+            (
+                "a = 1\r\n[ ui ] # c\r\nonboarding = true",
+                "onboarding = false\r\na = 1\r\n[ ui ] # c\r\nonboarding = true",
+            ),
+        ] {
+            let updated = upsert_top_level_bool(content, "onboarding", false);
+            assert_eq!(updated, expected);
+            assert!(toml::from_str::<toml::Table>(&updated).is_ok(), "{updated}");
+        }
+    }
+
+    #[test]
+    fn removing_a_key_under_a_commented_header_keeps_every_other_byte() {
+        let content = "[ ui.toast ] # t\r\nenabled = true # gone\n# enabled = true\r\n[ui.sound] # s\nenabled = true";
+        assert_eq!(
+            remove_section_key(content, "ui.toast", "enabled"),
+            content.replacen("enabled = true # gone\n", "", 1)
+        );
+        assert_eq!(remove_section_key("", "ui.toast", "enabled"), "");
+    }
+
+    #[test]
+    fn saving_next_to_a_nested_array_keeps_the_file_valid() {
+        let content =
+            "[ui]\nsidebar.agents.rows = [\n  [\"agent\", \"tab\"],\n  [\"workspace\"]\n]\n";
+        let updated = upsert_section_bool(content, "ui", "mouse_capture", true);
+        assert!(toml::from_str::<toml::Table>(&updated).is_ok(), "{updated}");
+    }
+
+    #[test]
+    fn saving_next_to_another_spelling_of_the_table_keeps_the_file_valid() {
+        let invalid: Vec<String> = [
+            "[ui.\"sound\"]\nenabled = false\n",
+            "[ui.sound]\n\"enabled\" = false\n",
+            "[ui]\nsound.enabled = false\n",
+            "[ui]\nsound = { enabled = false }\n",
+        ]
+        .into_iter()
+        .map(|content| upsert_section_bool(content, "ui.sound", "enabled", true))
+        .filter(|updated| toml::from_str::<toml::Table>(updated).is_err())
+        .collect();
+        assert!(invalid.is_empty(), "{invalid:#?}");
+    }
+
+    #[test]
+    fn keybinding_reset_next_to_commented_headers_removes_only_keys() {
+        let kept_start = "# top\n[ui] # [keys]\nmouse_capture = true # keys\n";
+        let kept_end = "[ theme ] # keys\nname = \"x#y\" # keep\n";
+        let keys = "[ keys ] # mine\nprefix = \"ctrl+a\"\n[[ keys.command ]] # c\nkey = \"g\"\n";
+        let content = format!("{kept_start}{keys}{kept_end}");
+        assert_eq!(
+            remove_keybinding_config_sections(&content),
+            (format!("{kept_start}{kept_end}"), true)
+        );
+    }
+
+    #[test]
+    fn keybinding_reset_keeps_the_line_endings_of_other_lines() {
+        let content =
+            "[ui] # a\r\nx = 1\n[keys] # b\r\nprefix = \"ctrl+a\"\r\n[theme]\r\nname = \"x\"";
+        assert_eq!(
+            remove_keybinding_config_sections(content),
+            (
+                "[ui] # a\r\nx = 1\n[theme]\r\nname = \"x\"".to_string(),
+                true
+            )
+        );
     }
 
     #[test]
