@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+- h0x no longer crashes when a terminal that does not reflow its lines, such as one running a full-screen app, gets wider.
+- On Linux, one message from another program can no longer cut h0x off from D-Bus or use up its memory (RUSTSEC-2026-0740).
+
 ## [0.9.19] - 2026-12-29
 
 Safer updates on Windows, and fewer third-party libraries.

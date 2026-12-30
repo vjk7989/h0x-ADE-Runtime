@@ -271,6 +271,39 @@ verification:
 just maintenance-test
 ```
 
+## 0009 keep the cursor's page when a terminal gets wider
+
+status: active
+
+patch: `vendor/patches/libghostty-vt/0009-keep-cursor-page-on-widen.patch`
+
+issue: none
+
+upstream discussion: not opened
+
+upstream commit: https://github.com/ghostty-org/ghostty/commit/1b8b3f55bcc93d2685f7771948516af1222dcc46
+
+vendored base: `83fb95624b0439ee660c2679b43b38c8b63769cd` (Ghostty v1.4.0)
+
+local files:
+
+- `vendor/libghostty-vt/src/terminal/PageList.zig`
+
+reason: Widening without reflow first moves rows into the free space of the
+page before. When only some of those rows fit (graphemes, styles or links), the
+moved rows' tracked pins, the cursor and viewport among them, were not remapped
+and stayed on the page that is then freed. The engine then faults.
+
+remove when: the vendored source contains ghostty 1b8b3f55b and the test below
+passes without this patch.
+
+verification:
+
+```sh
+just test-one widening_without_reflow
+just maintenance-test
+```
+
 ## Rebase onto Ghostty v1.4.0 (2026-11-10)
 
 The vendored base moved from `44f2a44df7` to Ghostty v1.4.0
