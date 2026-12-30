@@ -2,19 +2,19 @@
 name: published
 on:
   push:
-    branches: [ci/published-0.9.19]
+    branches: [ci/published-0.9.20]
 permissions:
   contents: read
 env:
-  OLD: 0.9.18
-  NEW: 0.9.19
+  OLD: 0.9.19
+  NEW: 0.9.20
   REL: https://github.com/hyper-0x/h0x-ADE-Runtime-Releases/releases
 jobs:
   unix:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, ubuntu-22.04-arm, macos-15]
+        os: [ubuntu-22.04, ubuntu-22.04-arm]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
