@@ -259,6 +259,32 @@ impl App {
         encode_success(id, ResponseResult::LayoutSplitRatioSet { layout })
     }
 
+    pub(super) fn handle_layout_equalize(
+        &mut self,
+        id: String,
+        params: LayoutExportParams,
+    ) -> String {
+        let Some((ws_idx, tab_idx)) = self.resolve_layout_export_target(&params) else {
+            return encode_error(id, "layout_not_found", "layout target not found");
+        };
+        let changed = self
+            .state
+            .workspaces
+            .get_mut(ws_idx)
+            .and_then(|ws| ws.tabs.get_mut(tab_idx))
+            .is_some_and(|tab| tab.layout.equalize());
+        if changed {
+            self.schedule_session_save();
+        }
+        let Some(layout) = self.layout_description(ws_idx, tab_idx) else {
+            return encode_error(id, "layout_not_found", "layout unavailable");
+        };
+        if changed {
+            self.emit_layout_updated_event(ws_idx, tab_idx);
+        }
+        encode_success(id, ResponseResult::LayoutEqualize { layout })
+    }
+
     fn resolve_layout_export_target(&self, params: &LayoutExportParams) -> Option<(usize, usize)> {
         match (params.tab_id.as_deref(), params.pane_id.as_deref()) {
             (Some(_), Some(_)) => None,
@@ -1052,5 +1078,106 @@ mod tests {
 
         let err = validate_layout_tree(&root).unwrap_err();
         assert!(err.contains("maximum"));
+    }
+
+    fn equalize(app: &mut App, tab_id: Option<String>, pane_id: Option<String>) -> String {
+        app.handle_layout_equalize("req".into(), LayoutExportParams { tab_id, pane_id })
+    }
+
+    #[test]
+    fn layout_equalize_saves_and_announces_only_a_real_change() {
+        let mut app = app_with_workspace();
+        app.policy.persist_session = true;
+        app.state.workspaces[0].test_split(Direction::Horizontal);
+        app.state.workspaces[0].test_split(Direction::Horizontal);
+        let other_tab = app.state.workspaces[0].test_add_tab(Some("other"));
+        app.state.workspaces[0].tabs[other_tab]
+            .layout
+            .split_focused_with_ratio(Direction::Vertical, 0.8);
+        app.state.ensure_test_terminals();
+        let tab_id = app.public_tab_id(0, 0).unwrap();
+        let root = app.state.workspaces[0].tabs[0].root_pane;
+        let pane_id = app.public_pane_id(0, root).unwrap();
+        app.state.workspaces[0].tabs[0].layout.focus_pane(root);
+
+        for (tab, pane, zoomed) in [
+            (Some(tab_id.clone()), None, true),
+            (None, Some(pane_id.clone()), false),
+            (None, None, false),
+        ] {
+            let layout = &mut app.state.workspaces[0].tabs[0].layout;
+            assert!(layout.set_ratio_at(&[], 0.8));
+            assert!(layout.set_ratio_at(&[true], 0.2));
+            app.state.workspaces[0].tabs[0].zoomed = zoomed;
+            let ids = app.state.workspaces[0].tabs[0].layout.pane_ids();
+            let mut first_response = None;
+            for changes in [true, false] {
+                app.session_save_deadline = None;
+                let events = app.event_hub.events_after(0).len();
+                let response = equalize(&mut app, tab.clone(), pane.clone());
+                let success: SuccessResponse = serde_json::from_str(&response).unwrap();
+                let ResponseResult::LayoutEqualize { layout } = success.result else {
+                    panic!("expected layout equalize response");
+                };
+                assert_eq!(layout.tab_id, tab_id);
+                assert_eq!(layout.zoomed, zoomed);
+                assert_eq!(layout.focused_pane_id, pane_id);
+                let LayoutNode::Split { ratio, second, .. } = layout.root else {
+                    panic!("expected split layout root");
+                };
+                assert!((ratio - 1.0 / 3.0).abs() < f32::EPSILON);
+                assert!(matches!(*second, LayoutNode::Split { ratio, .. } if ratio == 0.5));
+
+                assert_eq!(app.session_save_deadline.is_some(), changes);
+                let new_events = app.event_hub.events_after(0).split_off(events);
+                assert_eq!(new_events.len(), usize::from(changes));
+                assert!(new_events.iter().all(|(_, event)| matches!(
+                    &event.data,
+                    EventData::LayoutUpdated { layout } if layout.tab_id == tab_id
+                )));
+                let first = first_response.get_or_insert_with(|| response.clone());
+                assert_eq!(*first, response);
+            }
+            assert_eq!(app.state.workspaces[0].tabs[0].layout.pane_ids(), ids);
+        }
+
+        assert!(matches!(
+            app.state.workspaces[0].tabs[other_tab].layout.root(),
+            Node::Split { ratio, .. } if *ratio == 0.8
+        ));
+    }
+
+    #[test]
+    fn layout_equalize_ignores_one_pane_and_rejects_unknown_targets() {
+        let mut app = app_with_workspace();
+        app.policy.persist_session = true;
+        let tab_id = app.public_tab_id(0, 0).unwrap();
+        let events = app.event_hub.events_after(0).len();
+
+        let response: SuccessResponse =
+            serde_json::from_str(&equalize(&mut app, None, None)).unwrap();
+        assert!(matches!(
+            response.result,
+            ResponseResult::LayoutEqualize { layout }
+                if matches!(layout.root, LayoutNode::Pane { .. })
+        ));
+
+        for (tab, pane) in [
+            (Some("w9:t9"), None),
+            (Some(""), None),
+            (None, Some("w9:p9")),
+            (Some(tab_id.as_str()), Some("w1:p1")),
+        ] {
+            let response = equalize(&mut app, tab.map(Into::into), pane.map(Into::into));
+            let error: ErrorResponse = serde_json::from_str(&response).unwrap();
+            assert_eq!(error.error.code, "layout_not_found", "{tab:?} {pane:?}");
+        }
+        app.state.active = None;
+        app.state.workspaces.clear();
+        let error: ErrorResponse = serde_json::from_str(&equalize(&mut app, None, None)).unwrap();
+        assert_eq!(error.error.code, "layout_not_found");
+
+        assert!(app.session_save_deadline.is_none());
+        assert_eq!(app.event_hub.events_after(0).len(), events);
     }
 }

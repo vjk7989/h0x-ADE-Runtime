@@ -2354,6 +2354,111 @@ async fn repeated_layout_action_reapplies_controller_geometry() {
 }
 
 #[tokio::test]
+async fn equalize_resizes_every_program_once_and_waits_for_a_zoomed_pane() {
+    use crate::api::schema::{LayoutExportParams, Method, PaneZoomMode, PaneZoomParams};
+
+    // From the key in a window, and from the command line.
+    for from_window in [true, false] {
+        for zoomed in [false, true] {
+            let mut server = test_headless_server();
+            let mut workspace = crate::workspace::Workspace::test_new("equalize-geometry");
+            let mut panes = vec![workspace.tabs[0].root_pane];
+            panes.push(workspace.test_split(ratatui::layout::Direction::Horizontal));
+            panes.push(workspace.test_split(ratatui::layout::Direction::Horizontal));
+            for pane in &panes {
+                workspace.insert_test_runtime(
+                    *pane,
+                    crate::terminal::TerminalRuntime::test_with_screen_bytes(80, 24, b""),
+                );
+            }
+            workspace.tabs[0].layout.set_ratio_at(&[], 0.7);
+            workspace.tabs[0].layout.set_ratio_at(&[true], 0.7);
+            workspace.tabs[0].zoomed = zoomed;
+            server.app.state.workspaces = vec![workspace];
+            server.app.state.active = Some(0);
+            server.app.state.selected = 0;
+            server.app.state.mode = crate::app::Mode::Terminal;
+            let tab_id = server.app.public_tab_id(0, 0).expect("tab id");
+            let focused = panes[2];
+            let focused_id = server.app.public_pane_id(0, focused).expect("pane id");
+
+            let (control, _) = connect_test_shell(&mut server, 67, 120, 30);
+            let _ = control.recv().expect("snapshot");
+            let send = |server: &mut HeadlessServer, method| {
+                let (respond_to, _response) = std::sync::mpsc::channel();
+                let message = crate::api::ApiRequestMessage {
+                    request: crate::api::schema::Request {
+                        id: "equalize".into(),
+                        method,
+                    },
+                    respond_to,
+                    response_write_complete: None,
+                    caller: None,
+                };
+                if from_window {
+                    server.handle_client_shell_api_request(67, message);
+                } else {
+                    server.handle_api_request_with_shutdown_check(message);
+                }
+            };
+            let state = |server: &HeadlessServer| {
+                panes
+                    .iter()
+                    .map(|pane| {
+                        let runtime = &server.app.state.workspaces[0].test_runtimes[pane];
+                        (runtime.current_size(), runtime.content_seq())
+                    })
+                    .collect::<Vec<_>>()
+            };
+            let equalize = || {
+                Method::LayoutEqualize(LayoutExportParams {
+                    tab_id: Some(tab_id.clone()),
+                    pane_id: None,
+                })
+            };
+            let context = format!("from_window={from_window} zoomed={zoomed}");
+
+            let before = state(&server);
+            send(&mut server, equalize());
+            if zoomed {
+                assert!(server.app.state.workspaces[0].tabs[0].zoomed, "{context}");
+                assert_eq!(state(&server)[2], before[2], "{context}");
+                send(
+                    &mut server,
+                    Method::PaneZoom(PaneZoomParams {
+                        pane_id: Some(focused_id),
+                        mode: PaneZoomMode::Off,
+                    }),
+                );
+            }
+            let after = state(&server);
+            let widths = after.iter().map(|((_, cols), _)| *cols).collect::<Vec<_>>();
+            assert!(
+                widths.iter().max().unwrap() - widths.iter().min().unwrap() <= 1,
+                "{context}: {widths:?}"
+            );
+            for ((size, seq), (old_size, old_seq)) in after.iter().zip(&before) {
+                assert_ne!(size, old_size, "{context}");
+                // One resize counts twice, before and after the change.
+                assert_eq!(*seq, old_seq + 2, "{context}");
+            }
+            assert_eq!(
+                server.app.state.workspaces[0].tabs[0].layout.focused(),
+                focused
+            );
+            assert_eq!(
+                server.app.state.workspaces[0].tabs[0].layout.pane_ids(),
+                panes
+            );
+
+            send(&mut server, equalize());
+            assert_eq!(state(&server), after, "{context}: nothing to change");
+            shutdown_test_runtimes(&mut server);
+        }
+    }
+}
+
+#[tokio::test]
 async fn public_close_reapplies_controller_geometry() {
     let mut server = test_headless_server();
     let mut workspace = crate::workspace::Workspace::test_new("public-close-geometry");

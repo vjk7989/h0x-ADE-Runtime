@@ -1648,4 +1648,54 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn equalized_panes_keep_equal_sizes_with_gaps_and_borders() {
+        for (borders, gaps, outer, tolerance) in [
+            (PaneBordersConfig::Auto, true, true, 1),
+            (PaneBordersConfig::Always, true, true, 1),
+            (PaneBordersConfig::Off, false, true, 1),
+            // The panes at the edge have one line or gap more or less than the
+            // others here, on top of the column that cannot be shared.
+            (PaneBordersConfig::Auto, false, true, 2),
+            (PaneBordersConfig::Auto, true, false, 2),
+            (PaneBordersConfig::Auto, false, false, 2),
+            (PaneBordersConfig::Off, true, true, 2),
+        ] {
+            for direction in [Direction::Horizontal, Direction::Vertical] {
+                for count in 2..=10 {
+                    for first in [true, false] {
+                        let (mut layout, _) = crate::layout::TileLayout::new();
+                        for step in 1..count {
+                            let target = layout.pane_ids()[if first { 0 } else { step - 1 }];
+                            layout.split_pane(target, direction, 0.7).unwrap();
+                        }
+                        layout.equalize();
+                        for size in 60..=200 {
+                            let area = match direction {
+                                Direction::Horizontal => Rect::new(0, 0, size, 20),
+                                Direction::Vertical => Rect::new(0, 0, 20, size),
+                            };
+                            let sizes = apply_pane_chrome(layout.panes(area), borders, gaps, outer)
+                                .into_iter()
+                                .map(|info| {
+                                    let inner = pane_inner_rect(info.rect, info.borders);
+                                    match direction {
+                                        Direction::Horizontal => inner.width,
+                                        Direction::Vertical => inner.height,
+                                    }
+                                })
+                                .collect::<Vec<_>>();
+                            assert!(sizes.iter().all(|size| *size > 0));
+                            assert!(
+                                sizes.iter().max().unwrap() - sizes.iter().min().unwrap()
+                                    <= tolerance,
+                                "{borders:?} gaps={gaps} outer={outer} {size}: {sizes:?}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

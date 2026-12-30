@@ -60,6 +60,7 @@ pub(crate) enum KeybindAction {
     ResizePaneDown,
     ResizePaneUp,
     ResizePaneRight,
+    EqualizePanes,
     ToggleSidebar,
     CyclePaneNext,
     CyclePanePrevious,
@@ -146,6 +147,7 @@ pub(crate) fn resolve_non_indexed_action(
         (&keybinds.resize_pane_down, KeybindAction::ResizePaneDown),
         (&keybinds.resize_pane_up, KeybindAction::ResizePaneUp),
         (&keybinds.resize_pane_right, KeybindAction::ResizePaneRight),
+        (&keybinds.equalize_panes, KeybindAction::EqualizePanes),
         (&keybinds.toggle_sidebar, KeybindAction::ToggleSidebar),
         (&keybinds.reload_config, KeybindAction::ReloadConfig),
         (

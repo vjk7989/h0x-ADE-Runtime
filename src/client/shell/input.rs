@@ -686,7 +686,7 @@ impl ClientShellState {
                     return None;
                 }
                 if self.config.keybinds.matches_prefix(key) {
-                    self.mode = ClientShellMode::Prefix;
+                    self.enter_prefix_mode();
                     outcome.repaint = true;
                     return None;
                 }
@@ -737,7 +737,7 @@ impl ClientShellState {
                     .is_none_or(|copy_mode| copy_mode.search_prompt.is_none())
                     && self.config.keybinds.matches_prefix(key)
                 {
-                    self.mode = ClientShellMode::Prefix;
+                    self.enter_prefix_mode();
                     outcome.repaint = true;
                 } else {
                     self.route_copy_mode_key(key, outcome);

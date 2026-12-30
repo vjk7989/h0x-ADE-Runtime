@@ -1116,6 +1116,116 @@ fn help_lines(
     lines
 }
 
+/// Key hint labels, most used first. The others follow in help order.
+const KEY_HINT_ORDER: &[&str] = &[
+    "split vertical",
+    "split horizontal",
+    "new tab",
+    "next tab",
+    "previous tab",
+    "switch tab 1-9",
+    "close pane",
+    "zoom pane",
+    "focus pane left",
+    "focus pane down",
+    "focus pane up",
+    "focus pane right",
+    "workspace navigation",
+    "session navigator",
+    "copy mode",
+    "resize mode",
+    "equalize panes",
+    "detach",
+    "new workspace",
+    "toggle sidebar",
+];
+
+/// Draws the keys that can follow the prefix in the bottom right of `area`,
+/// using at most two thirds of its height. A list that is cut ends with the
+/// key that shows all of them. Draws nothing when it cannot fit.
+pub(in crate::client::shell) fn render_key_hints(
+    b: &mut Buffer,
+    area: Rect,
+    keybinds: &LiveKeybindConfig,
+    p: &Palette,
+) -> Option<Rect> {
+    let mut hints = crate::input::keybind_help_groups(&keybinds.keybinds, &keybinds.prefix)
+        .into_iter()
+        .flat_map(|(_, entries)| entries)
+        .filter_map(|(keys, label)| {
+            let keys = keys
+                .split(" / ")
+                .filter_map(|key| key.strip_prefix("prefix+"))
+                .collect::<Vec<_>>()
+                .join(" / ");
+            (!keys.is_empty()).then_some((keys, label))
+        })
+        .collect::<Vec<_>>();
+    hints.sort_by_key(|(_, label)| {
+        KEY_HINT_ORDER
+            .iter()
+            .position(|used| *used == label.as_ref())
+            .unwrap_or(KEY_HINT_ORDER.len())
+    });
+    let key_width = hints
+        .iter()
+        .map(|(key, _)| display_width(key))
+        .max()?
+        .min(12);
+    let label_width = hints
+        .iter()
+        .map(|(_, label)| display_width(label))
+        .max()?
+        .min(24);
+    // One space before the key, one between key and label, one after.
+    let column_width = key_width + label_width + 3;
+    let columns = (area.width.saturating_sub(2) / column_width).min(3);
+    let max_rows = (area.height.saturating_mul(2) / 3).saturating_sub(2);
+    if columns == 0 || max_rows == 0 {
+        return None;
+    }
+    let capacity = usize::from(columns) * usize::from(max_rows);
+    if hints.len() > capacity {
+        let help = hints
+            .iter()
+            .position(|(_, label)| label == "keybinds")
+            .map(|index| hints.remove(index).0);
+        hints.truncate(capacity - usize::from(help.is_some()));
+        hints.extend(help.map(|keys| (keys, "all keys".into())));
+    }
+    let rows = hints.len().div_ceil(usize::from(columns)) as u16;
+    // Fewer hints than columns, or an uneven split, leaves columns unused.
+    let columns = hints.len().div_ceil(usize::from(rows)) as u16;
+    let width = columns * column_width + 2;
+    let height = rows + 2;
+    let rect = Rect::new(area.right() - width, area.bottom() - height, width, height);
+    let inner = panel(b, rect, p.accent, p.panel_bg)?;
+    for (index, (key, label)) in hints.iter().enumerate() {
+        let x = inner.x + (index / usize::from(rows)) as u16 * column_width;
+        let y = inner.y + (index % usize::from(rows)) as u16;
+        put_text(
+            b,
+            x + 1,
+            y,
+            key_width,
+            key,
+            Style::default()
+                .fg(p.mauve)
+                .bg(p.panel_bg)
+                .add_modifier(Modifier::BOLD),
+        );
+        put_text(
+            b,
+            x + key_width + 2,
+            y,
+            label_width,
+            label,
+            Style::default().fg(p.text).bg(p.panel_bg),
+        );
+    }
+    Some(rect)
+}
+
 fn render_help_overlay(
     b: &mut Buffer,
     h: &ClientHelpOverlay,

@@ -208,6 +208,33 @@ fn notifications_and_clipboard_feedback_only_cover_their_drawn_corners() {
 }
 
 #[test]
+fn key_hints_cover_a_picture_until_they_are_gone() {
+    let mut state = ClientShellState::new(ClientShellConfig::from_config(&Config::default()));
+    state.set_snapshot(Box::new(snapshot()));
+    state.set_pane_surface(surface());
+    state.handle_input_bytes(b"\x02");
+    let due = state.key_hints_deadline.expect("list is scheduled");
+    assert!(state.tick_key_hints(due));
+    let mut area = state.layout(80, 24).pane_surface;
+    area.height -= 1; // The mode bar.
+    let list = render::render_key_hints(
+        &mut Buffer::empty(Rect::new(0, 0, 80, 24)),
+        area,
+        &state.config.keybinds,
+        &state.config.palette,
+    )
+    .expect("list");
+    assert_graphics_cover(&mut state, list, 80, 24);
+
+    state.handle_input_bytes(b"\x1b");
+    let frame = state.compose(80, 24).unwrap();
+    assert!(is_placed(
+        &frame.graphics.clone().into_inline_bytes(),
+        (list.right() - 1, list.bottom() - 1)
+    ));
+}
+
+#[test]
 fn endpoint_notice_and_multiline_diagnostic_cover_the_actual_rows() {
     let mut state = ClientShellState::new(ClientShellConfig::from_config(&Config::default()));
     state.set_snapshot(Box::new(snapshot()));

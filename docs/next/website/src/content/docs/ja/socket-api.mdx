@@ -101,7 +101,7 @@ h0x pane read w1:p2 --source recent --lines 50
 | タブ | `tab.create`、`tab.list`、`tab.get`、`tab.focus`、`tab.rename`、`tab.move`、`tab.close` |
 | ペイン | `pane.split`、`pane.swap`、`pane.move`、`pane.zoom`、`pane.layout`、`pane.process_info`、`pane.neighbor`、`pane.edges`、`pane.focus_direction`、`pane.resize`、`pane.list`、`pane.current`、`pane.get`、`pane.rename`、`pane.send_text`、`pane.send_keys`、`pane.send_input`、`pane.read`、`pane.report_agent`、`pane.report_agent_session`、`pane.report_metadata`、`pane.clear_agent_authority`、`pane.release_agent`、`pane.close`、`pane.wait_for_output` |
 | ポップアップ | `popup.close` |
-| レイアウト | `layout.export`、`layout.apply`、`layout.set_split_ratio` |
+| レイアウト | `layout.export`、`layout.apply`、`layout.set_split_ratio`、`layout.equalize` |
 | エージェント | `agent.list`、`agent.get`、`agent.read`、`agent.explain`、`agent.send_keys`、`agent.prompt`、`agent.wait`、`agent.rename`、`agent.focus`、`agent.start` |
 | イベント | `events.subscribe`、`events.wait` |
 | インテグレーション | `integration.install`、`integration.uninstall` |
@@ -212,6 +212,12 @@ macOS では、`pane.send_input`（`pane run` が使用）と `agent.start` は�
 
 ```json
 {"id":"req_ratio","method":"layout.set_split_ratio","params":{"tab_id":"w1:t1","path":[],"ratio":0.6}}
+```
+
+`layout.equalize` は、タブ内のペインを分割方向ごとに同じ大きさにします。`tab_id` か `pane_id` を指定します。どちらも省略するとアクティブなタブが対象です。レスポンスは、更新済みの `layout` を含む `type: "layout_equalize"` です。
+
+```json
+{"id":"req_equalize","method":"layout.equalize","params":{"tab_id":"w1:t1"}}
 ```
 
 プロセスを起動するメソッドは `env` オブジェクトを受け付けます。Hyper-0x はそのキー/値ペアを新しく起動されるプロセスにのみ適用します。Hyper-0x は管理下のペインプロセスに `H0X_SOCKET_PATH`、`H0X_ENV=1`、`H0X_WORKSPACE_ID`、`H0X_TAB_ID`、`H0X_PANE_ID` も注入します。呼び出し側が与えた環境変数と衝突した場合、Hyper-0x 管理の変数が権威を持ちます。

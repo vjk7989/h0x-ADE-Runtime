@@ -842,6 +842,12 @@
           "description": "Resize the focused pane toward the right. Unset by default."
         },
         {
+          "key": "keys.equalize_panes",
+          "type": "keybinding",
+          "default": "\"prefix+=\"",
+          "description": "Give panes in the current tab equal sizes."
+        },
+        {
           "key": "keys.toggle_sidebar",
           "type": "keybinding",
           "default": "\"prefix+b\"",
@@ -998,6 +1004,12 @@
           "type": "boolean",
           "default": "true",
           "description": "Keep split panes visually separated instead of sharing divider borders."
+        },
+        {
+          "key": "ui.key_hints",
+          "type": "boolean",
+          "default": "true",
+          "description": "List the next keys shortly after the prefix key."
         },
         {
           "key": "ui.show_agent_labels_on_pane_borders",

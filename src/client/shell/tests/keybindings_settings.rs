@@ -631,6 +631,77 @@ fn plugin_command_carries_client_owned_selection_coordinates() {
 }
 
 #[test]
+fn equalize_panes_key_asks_for_the_focused_tab_once() {
+    let own = "[keys]\nequalize_panes = [\"prefix+f\", \"prefix+e\"]";
+    for (toml, key, sent) in [
+        ("", b"=", true),
+        (own, b"f", true),
+        (own, b"e", true),
+        (own, b"=", false),
+        ("[keys]\nequalize_panes = \"\"", b"=", false),
+    ] {
+        let config: Config = toml::from_str(toml).unwrap();
+        let mut state = ClientShellState::new(ClientShellConfig::from_config(&config));
+        state.set_snapshot(Box::new(snapshot()));
+        state.set_pane_surface(surface());
+        state.handle_input_bytes(b"\x02");
+        let outcome = state.handle_input_bytes(key);
+        assert_eq!(state.mode, ClientShellMode::Terminal);
+        assert!(outcome.requests.is_empty());
+        assert_eq!(outcome.actions.len(), usize::from(sent), "{toml}");
+        assert!(outcome.actions.iter().all(|action| matches!(
+            action,
+            ClientShellAction::Endpoint { request, .. } if matches!(
+                &request.method,
+                crate::api::schema::Method::LayoutEqualize(params)
+                    if params.tab_id.as_deref() == Some("tab_1") && params.pane_id.is_none()
+            )
+        )));
+    }
+
+    // Nothing is open, so there is nothing to share.
+    let mut empty = snapshot();
+    empty.focused_tab_id = None;
+    let mut state = ClientShellState::new(ClientShellConfig::from_config(&Config::default()));
+    state.set_snapshot(Box::new(empty));
+    state.handle_input_bytes(b"\x02");
+    let outcome = state.handle_input_bytes(b"=");
+    // No request: the action goes back to the client, which only logs it.
+    assert!(outcome.requests.is_empty());
+    assert!(matches!(
+        &outcome.actions[..],
+        [ClientShellAction::Keybind(
+            crate::input::KeybindAction::EqualizePanes
+        )]
+    ));
+    assert_eq!(state.mode, ClientShellMode::Terminal);
+    assert!(state.visible_endpoint_notice.is_none());
+}
+
+#[test]
+fn equalize_panes_on_an_older_server_says_what_to_do() {
+    let mut state = ClientShellState::new(ClientShellConfig::from_config(&Config::default()));
+    state.set_snapshot(Box::new(snapshot()));
+    state.set_pane_surface(surface());
+    state.set_endpoint_methods(Some(vec![
+        "layout.set_split_ratio".into(),
+        "pane.split".into(),
+    ]));
+    state.handle_input_bytes(b"\x02");
+    let outcome = state.handle_input_bytes(b"=");
+    assert!(outcome.actions.is_empty() && outcome.requests.is_empty());
+    assert!(outcome.repaint);
+    let notice = state.visible_endpoint_notice.as_ref().expect("notice");
+    assert_eq!(notice.key.kind, ClientEndpointNoticeKind::Unsupported);
+    assert!(notice.body.contains("does not support layout.equalize yet"));
+
+    // The other keys still work.
+    assert_eq!(state.mode, ClientShellMode::Terminal);
+    state.handle_input_bytes(b"\x02");
+    assert_eq!(state.handle_input_bytes(b"v").actions.len(), 1);
+}
+
+#[test]
 fn unavailable_endpoint_method_is_disabled_without_disconnect() {
     let mut state = ClientShellState::new(ClientShellConfig::from_config(&Config::default()));
     state.set_snapshot(Box::new(snapshot()));

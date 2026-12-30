@@ -144,6 +144,9 @@ pub enum ResponseResult {
     LayoutApply {
         layout: LayoutDescription,
     },
+    LayoutEqualize {
+        layout: LayoutDescription,
+    },
     LayoutSplitRatioSet {
         layout: LayoutDescription,
     },
